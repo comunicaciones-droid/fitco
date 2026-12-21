@@ -219,7 +219,6 @@
     PEDIDO_ID = 'F' + Date.now().toString(36).toUpperCase();
 
     if (Q) {
-      $('hTag').textContent = 'Tu propuesta';
       $('hTitle').innerHTML = (Q.con ? 'Hola, ' + esc(Q.con) + '. ' : '') + 'Tu plan Fitco' + (Q.neg ? ' para ' + esc(Q.neg) : '') + ' <em>está listo</em>';
       $('hSub').textContent = 'Revisa tu plan, acepta las condiciones y paga con tarjeta. Al terminar te llega tu acceso al sistema.';
       $('hCta').textContent = 'Revisar mi plan';
@@ -330,7 +329,7 @@
       '<div class="atip" role="tooltip"><b>' + esc(a.n) + '</b>' + esc(a.d) + (a.nota ? '<i>' + esc(a.nota) + '</i>' : '') + '</div></div>';
   }
 
-  var FILTRO = '';
+  var ABIERTAS = {}; // categorías de complementos abiertas (se mantienen al volver a pintar)
   function renderAddons() {
     var pl = planById(S.plan), pp = precioPlan(S.plan), lock = S.lock.add, h = '';
     var pedidos = Q ? Q.add : null, verSedes = !pedidos || Q.sedes > 0;
@@ -342,13 +341,11 @@
     } else {
       var disp = ADDONS.filter(function (a) { return estadoAddon(a, S.plan) === 'ok'; });
       var cats = CATS.filter(function (c) { return disp.some(function (a) { return a.cat === c.id; }); });
-      if (FILTRO && FILTRO !== 'sel' && !cats.some(function (c) { return c.id === FILTRO; })) FILTRO = '';
-      var nSel = disp.filter(function (a) { return S.add[a.id]; }).length;
-      h += '<div class="chips" role="group" aria-label="Categorías"><button type="button" data-f=""' + (FILTRO === '' ? ' class="on"' : '') + '>Todos</button>' +
-        cats.map(function (c) { return '<button type="button" data-f="' + c.id + '"' + (FILTRO === c.id ? ' class="on"' : '') + '>' + c.ic + ' ' + c.n + '</button>'; }).join('') +
-        '<button type="button" data-f="sel"' + (FILTRO === 'sel' ? ' class="on"' : '') + '>✓ Elegidos<b>' + nSel + '</b></button></div>';
-      var items = disp.filter(function (a) { return !FILTRO || (FILTRO === 'sel' ? S.add[a.id] : a.cat === FILTRO); });
-      h += items.length ? '<div class="agrid">' + items.map(tarjeta).join('') + '</div>' : '<p class="inclnote">Todavía no elegiste complementos.</p>';
+      h += '<div class="acats">' + cats.map(function (c) {
+        var its = disp.filter(function (a) { return a.cat === c.id; }), k = its.filter(function (a) { return S.add[a.id]; }).length;
+        return '<details class="acat" data-c="' + c.id + '"' + (ABIERTAS[c.id] ? ' open' : '') + '><summary><span class="ci">' + c.ic + '</span><span class="cn"><b>' + c.n + '</b><small>' + its.length + ' complemento' + (its.length > 1 ? 's' : '') + (k ? ' · <em>' + k + ' elegido' + (k > 1 ? 's' : '') + '</em>' : '') + '</small></span><span class="chev" aria-hidden="true"></span></summary>' +
+          '<div class="agrid">' + its.map(tarjeta).join('') + '</div></details>';
+      }).join('') + '</div>';
       var incl = ADDONS.filter(function (a) { return estadoAddon(a, S.plan) === 'incl'; });
       if (incl.length) h += '<p class="inclnote"><b>Ya vienen en ' + pl.n + ':</b> ' + incl.map(function (a) { return a.n; }).join(', ') + '.</p>';
     }
@@ -359,7 +356,7 @@
         '<div class="qty"><button type="button" data-s="-1"' + (lock || S.sedes <= 0 ? ' disabled' : '') + ' aria-label="Quitar sede">−</button><span>' + S.sedes + '</span><button type="button" data-s="1"' + (lock || S.sedes >= 20 ? ' disabled' : '') + ' aria-label="Sumar sede">+</button></div></div>';
     }
     $('addons').innerHTML = h;
-    each('#addons .chips button', function (b) { b.onclick = function () { FILTRO = b.getAttribute('data-f'); renderAddons(); }; });
+    each('#addons details.acat', function (d) { d.ontoggle = function () { ABIERTAS[d.getAttribute('data-c')] = d.open; }; });
     each('#addons input[data-a]', function (i) { i.onchange = function () { if (i.checked) S.add[i.getAttribute('data-a')] = 1; else delete S.add[i.getAttribute('data-a')]; renderAll(); }; });
     each('#addons button[data-s]', function (b) { b.onclick = function () { S.sedes = Math.min(20, Math.max(0, S.sedes + Number(b.getAttribute('data-s')))); renderAll(); }; });
     each('#addons .ainfo', function (b) {
@@ -384,14 +381,9 @@
       $('hSide').innerHTML = '<div class="pcard"><span class="kick">Preparada por tu ejecutivo</span>' +
         '<div class="ejrow"><span class="av">' + esc(ini) + '</span><div><b>' + esc(Q.ej || 'Equipo comercial Fitco') + '</b><span>' + (vig && !isNaN(vig) ? 'Propuesta válida hasta el ' + fdate(vig) : 'Ejecutivo comercial Fitco') + '</span></div></div>' +
         (Q.msg ? '<div class="quote">“' + esc(Q.msg) + '”</div>' : '') +
-        '<div class="ptot"><span><b>' + esc(c.pl.n) + '</b>' + PER[S.per].n + (S.desc ? ' · −' + S.desc + '%' : '') + '</span><strong>' + usd(c.hoy) + '</strong></div>' +
-        '<div class="acts"><a class="btn btn-p" href="#compra">Continuar al pago</a>' + (Q.wa ? '<a class="btn wa" href="' + waLink(Q.wa) + '" target="_blank" rel="noopener">Escribir por WhatsApp</a>' : '') + '</div></div>';
+        (Q.wa ? '<div class="acts"><a class="btn wa" href="' + waLink(Q.wa) + '" target="_blank" rel="noopener">Escribir por WhatsApp</a></div>' : '') + '</div>';
     } else {
-      $('hSide').innerHTML = '<div class="pcard"><span class="kick">Tu compra en 3 pasos</span><div class="steps3">' +
-        '<div class="s3 on"><b>1</b><div><strong>Elige tu plan</strong><span>' + esc(c.pl.n) + ' · ' + PER[S.per].n + '</span></div></div>' +
-        '<div class="s3"><b>2</b><div><strong>Suma complementos</strong><span>Solo lo que necesitas, cuando lo necesitas.</span></div></div>' +
-        '<div class="s3"><b>3</b><div><strong>Completa tus datos y paga</strong><span>Al terminar te llega tu acceso al sistema.</span></div></div></div>' +
-        '<div class="ptot"><span>Pagas hoy</span><strong>' + usd(c.hoy) + '</strong></div></div>';
+      $('hSide').innerHTML = '';
     }
   }
 
@@ -506,7 +498,7 @@
   // Muestra la confirmación cuando la pasarela aprueba el pago: window.FitcoPago.confirmar()
   function confirmar() {
     var c = calc(S);
-    each('#pagar > section:not(#done)', function (s) { s.hidden = true; }); $('bar').classList.remove('show'); $('done').hidden = false;
+    each('#pagar > .shell, #pagar > section:not(#done)', function (s) { s.hidden = true; }); $('bar').classList.remove('show'); $('done').hidden = false;
     $('doneSub').textContent = 'Pagaste ' + usd(c.hoy) + ' por ' + c.pl.n + ' (' + PER[S.per].n.toLowerCase() + '). Te enviamos tu acceso a ' + $('fMail').value.trim() + '.';
     $('doneSum').innerHTML = 'Tu onboarding dura <b>' + c.onb + ' días</b>. Tu ' + PER[S.per].u + ' empieza a contar el <b>' + fdate(c.inicio) + '</b> y tu próximo cobro es de <b>' + usd(c.prox) + '</b> el <b>' + fdate(c.proxFecha) + '</b>.';
     window.scrollTo(0, 0);
