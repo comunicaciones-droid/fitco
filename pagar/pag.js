@@ -219,27 +219,22 @@
     PEDIDO_ID = 'F' + Date.now().toString(36).toUpperCase();
 
     if (Q) {
-      $('hTitle').textContent = (Q.con ? 'Hola, ' + Q.con + '. ' : '') + 'Tu propuesta Fitco' + (Q.neg ? ' para ' + Q.neg : '') + ' está lista';
+      $('hTag').textContent = 'Tu propuesta';
+      $('hTitle').innerHTML = (Q.con ? 'Hola, ' + esc(Q.con) + '. ' : '') + 'Tu plan Fitco' + (Q.neg ? ' para ' + esc(Q.neg) : '') + ' <em>está listo</em>';
       $('hSub').textContent = 'Revisa tu plan, acepta las condiciones y paga con tarjeta. Al terminar te llega tu acceso al sistema.';
-      var meta = '';
-      if (Q.ej) meta += '<span class="chip">Preparada por ' + esc(Q.ej) + '</span>';
-      if (Q.vig) {
-        var v = new Date(Q.vig + 'T23:59:59');
-        if (!isNaN(v)) { meta += '<span class="chip">Válida hasta el ' + fdate(v) + '</span>'; if (v < new Date()) { $('expired').style.display = 'block'; S.vencida = true; } }
-      }
-      $('hMeta').innerHTML = meta;
-      if (Q.msg) { $('hNote').hidden = false; $('hNote').textContent = '“' + Q.msg + '”' + (Q.ej ? ' — ' + Q.ej : ''); }
-      $('helpTxt').innerHTML = Q.wa ? 'Escríbele a ' + esc(Q.ej || 'tu ejecutivo comercial') + ', que armó tu propuesta.<br><a class="wbtn" href="' + waLink(Q.wa) + '" target="_blank" rel="noopener">Escribir por WhatsApp</a>'
+      $('hCta').textContent = 'Revisar mi plan';
+      if (Q.vig) { var v = new Date(Q.vig + 'T23:59:59'); if (!isNaN(v) && v < new Date()) { $('expired').style.display = 'block'; S.vencida = true; } }
+      $('helpTxt').innerHTML = Q.wa ? 'Escríbele a ' + esc(Q.ej || 'tu ejecutivo comercial') + ', que armó tu propuesta.<a class="wbtn" href="' + waLink(Q.wa) + '" target="_blank" rel="noopener">Escribir por WhatsApp</a>'
                                     : 'Escríbele a tu ejecutivo comercial y te ayuda.';
       if (Q.neg) $('fNeg').value = Q.neg;
       if (Q.con) $('fNom').value = Q.con.trim().split(/\s+/).length >= 2 ? Q.con : '';
       $('lockPlan').hidden = !S.lock.plan;
       $('lockAdd').hidden = !S.lock.add;
+      $('aTitle').innerHTML = 'Tus <em>complementos</em>';
     } else {
-      if (malo) { $('hTitle').textContent = 'No pudimos abrir esta propuesta'; $('hSub').textContent = 'Revisa que el link esté completo o pídele uno nuevo a tu ejecutivo. Mientras tanto puedes armar tu plan aquí.'; }
-      $('helpTxt').innerHTML = 'Escríbele a un ejecutivo comercial y te ayuda a elegir tu plan.<br><a class="wbtn" href="' + waLink(WA_COMERCIAL) + '" target="_blank" rel="noopener">Escribir por WhatsApp</a>';
+      if (malo) { $('hTitle').innerHTML = 'No pudimos abrir <em>esta propuesta</em>'; $('hSub').textContent = 'Revisa que el link esté completo o pídele uno nuevo a tu ejecutivo. Mientras tanto puedes armar tu plan aquí.'; }
+      $('helpTxt').innerHTML = 'Escríbele a un ejecutivo comercial y te ayuda a elegir tu plan.<a class="wbtn" href="' + waLink(WA_COMERCIAL) + '" target="_blank" rel="noopener">Escribir por WhatsApp</a>';
     }
-
     $('fPais').innerHTML = Object.keys(PAISES).map(function (k) { return '<option value="' + k + '">' + PAISES[k].n + '</option>'; }).join('');
     $('fPais').value = S.pais;
     $('fPais').onchange = function () {
@@ -258,12 +253,13 @@
     document.addEventListener('click', function (ev) { if (!ev.target.closest || !ev.target.closest('.atip')) cerrarTips(); });
     document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') { cerrarTips(); closeModal(); } });
     menuSitio();
+    barra();
     renderAll();
   }
 
   function docLabel() { var p = PAISES[S.pais]; $('lDoc').textContent = p.doc + ' *'; $('fDoc').placeholder = p.ej; $('eDoc').textContent = 'Revisa tu ' + p.doc + (p.ej ? ' (' + p.ej + ')' : '') + '.'; }
 
-  function renderAll() { CUR = S.cur; renderCur(); renderSeg(); renderPlans(); renderAddons(); renderTerms(); renderSum(); checkPay(); }
+  function renderAll() { CUR = S.cur; renderCur(); renderSeg(); renderPlans(); renderAddons(); renderTerms(); renderSum(); renderHero(); checkPay(); }
 
   function renderCur() {
     $('curSeg').innerHTML = Object.keys(MONEDAS).map(function (k) { return '<button type="button" data-c="' + k + '" class="' + (k === S.cur ? 'on' : '') + '" title="' + MONEDAS[k].n + '">' + k + '</button>'; }).join('');
@@ -276,28 +272,32 @@
       var disabled = !pp[k] || (lockPer && k !== S.per);
       var ref = pp.m ? pp.m * 12 : (pp.t ? pp.t * 4 : 0);
       var save = (k === 'a' && pp.a && ref) ? '<span class="save">−' + Math.round((1 - pp.a / ref) * 100) + '%</span>' : '';
-      return '<button type="button" data-p="' + k + '" class="' + (k === S.per ? 'on' : '') + '"' + (disabled ? ' disabled' : '') + '>' + PER[k].n + save + '</button>';
+      return '<button type="button" data-p="' + k + '" class="' + (k === S.per ? 'on' : '') + '"' + (disabled ? ' disabled' : '') + ' aria-pressed="' + (k === S.per) + '">' + PER[k].n + save + '</button>';
     }).join('');
     each('#seg button', function (b) { b.onclick = function () { S.per = b.getAttribute('data-p'); renderAll(); }; });
   }
 
+  var EMOJI = { lite: '🌱', core: '💪', growth: '🚀', ent: '🏆' };
   function renderPlans() {
+    $('pTitle').innerHTML = Q ? 'Tu plan <em>' + esc(planById(S.plan).n) + '</em>' : 'Elige el plan para <em>tu estudio</em>';
+    $('pFine').textContent = 'Precios en ' + MONEDAS[CUR].n.toLowerCase() + ', antes de impuestos' + (IMP[CUR].r ? ' (' + IMP[CUR].n + ')' : '') + '.';
     $('plans').innerHTML = PLANS.map(function (p) {
-      var pp = precioPlan(p.id), pr = pp[S.per], locked = S.lock.plan && p.id !== S.plan;
-      var tag = Q ? (p.id === Q.plan ? '<span class="tag">Tu propuesta</span>' : '') : (p.id === 'growth' ? '<span class="tag">El más elegido</span>' : '');
+      var pp = precioPlan(p.id), pr = pp[S.per], locked = S.lock.plan && p.id !== S.plan, on = p.id === S.plan;
+      var tag = Q ? (p.id === Q.plan ? '<span class="tg2">Tu propuesta</span>' : '') : (p.id === 'growth' ? '<span class="tg2">Más popular</span>' : '');
       var meses = PER[S.per].meses, porMes = pr / meses;
       var refMes = pp.m || (pp.t ? pp.t / 3 : porMes);
       var ahorro = pr && refMes > porMes + 0.004 ? Math.round((1 - porMes / refMes) * 100) : 0;
       var priceH = pr
-        ? '<div class="price">' + (ahorro ? '<s class="was">' + corto(refMes) + '</s> ' : '') + usd(porMes).replace(/\.00$/, '') + '<small> / mes</small></div>' +
-          '<div class="eq">' + (S.per === 'm' ? 'Contrato mensual: pagas ' + corto(pr) + ' cada mes' : 'Pagas ' + corto(pr) + ' ' + (S.per === 'a' ? 'al año' : 'cada trimestre') + (ahorro ? ' · ahorras ' + ahorro + '%' : '')) + '</div>'
+        ? (ahorro ? '<s class="was">' + corto(refMes) + '</s>' : '') + '<div class="price">' + usd(porMes).replace(/\.00$/, '') + '</div><div class="cada">cada mes</div>' +
+          '<div class="eq">' + (S.per === 'm' ? 'Contrato mensual' : 'Pagas ' + corto(pr) + ' ' + (S.per === 'a' ? 'al año' : 'cada trimestre')) + '</div>'
         : !Object.keys(pp).length ? '<div class="na">Precio en ' + CUR + ' a consultar</div><div class="eq">Míralo en USD o escríbenos</div>'
         : '<div class="na">No disponible en ' + PER[S.per].n.toLowerCase() + '</div><div class="eq">Elige trimestral o anual</div>';
       var dis = !pr || locked;
-      return '<div class="plan' + (p.id === S.plan ? ' on' : '') + (dis ? ' dis' : '') + '" data-id="' + p.id + '" tabindex="' + (dis ? '-1' : '0') + '" role="radio" aria-checked="' + (p.id === S.plan) + '"' + (dis ? ' aria-disabled="true"' : '') + '>' +
-        tag + '<span class="radio"></span><h3>' + p.n + '</h3><div class="desc">' + p.d + '</div>' + priceH +
+      return '<div class="plan' + (on ? ' on' : '') + (dis ? ' dis' : '') + '" data-id="' + p.id + '" tabindex="' + (dis ? '-1' : '0') + '" role="radio" aria-checked="' + on + '"' + (dis ? ' aria-disabled="true"' : '') + '>' +
+        tag + '<h3>' + p.n.replace('Fitco ', '') + ' ' + EMOJI[p.id] + '</h3><div class="desc">' + p.d + '</div>' +
         '<ul>' + p.top.map(function (t) { return '<li>' + nuevoTxt(t) + '</li>'; }).join('') + '</ul>' +
-        '<button type="button" class="more" data-more="' + p.id + '">Ver todo lo que incluye</button></div>';
+        '<div class="pz">' + priceH + '<button type="button" class="more" data-more="' + p.id + '">Ver todo lo que incluye</button>' +
+        (dis ? '' : '<span class="btn btn-p pick">' + (on ? 'Plan elegido ✓' : 'Elegir ' + p.n.replace('Fitco ', '')) + '</span>') + '</div></div>';
     }).join('');
     each('#plans .plan', function (el) {
       function elegir() { if (el.classList.contains('dis')) return; S.plan = el.getAttribute('data-id'); renderAll(); }
@@ -329,33 +329,36 @@
       '<div class="atip" role="tooltip"><b>' + esc(a.n) + '</b>' + esc(a.d) + (a.nota ? '<i>' + esc(a.nota) + '</i>' : '') + '</div></div>';
   }
 
+  var FILTRO = '';
   function renderAddons() {
     var pl = planById(S.plan), pp = precioPlan(S.plan), lock = S.lock.add, h = '';
     var pedidos = Q ? Q.add : null, verSedes = !pedidos || Q.sedes > 0;
     if (pedidos) {
       var lista = ADDONS.filter(function (a) { return pedidos[a.id]; });
-      h += '<div class="nota-add">ℹ️ Aquí solo ves los complementos que le pediste a ' + esc(Q.ej || 'tu ejecutivo') + '. ' + (lista.length || verSedes ? '' : 'Esta propuesta no incluye complementos. ') +
+      h += '<div class="nota-add">Aquí solo ves los complementos que le pediste a ' + esc(Q.ej || 'tu ejecutivo') + '. ' + (lista.length || verSedes ? '' : 'Esta propuesta no incluye complementos. ') +
         'Si quieres sumar otro, escríbele' + (Q.wa ? ' por <a href="' + waLink(Q.wa) + '" target="_blank" rel="noopener">WhatsApp</a>' : '') + '.</div>';
       if (lista.length) h += '<div class="agrid">' + lista.map(tarjeta).join('') + '</div>';
     } else {
-      var abiertas = {}; each('#addons details', function (d) { abiertas[d.getAttribute('data-c')] = d.open; });
-      h += CATS.map(function (c) {
-        var items = ADDONS.filter(function (a) { return a.cat === c.id && estadoAddon(a, S.plan) === 'ok'; });
-        if (!items.length) return '';
-        var n = items.filter(function (a) { return S.add[a.id]; }).length;
-        var open = abiertas[c.id] != null ? abiertas[c.id] : n > 0;
-        return '<details class="catbox" data-c="' + c.id + '"' + (open ? ' open' : '') + '><summary>' + c.ic + ' ' + c.n + ' <span>' + items.length + ' disponibles' + (n ? ' · ' + n + ' elegido' + (n > 1 ? 's' : '') : '') + '</span></summary>' +
-          '<div class="agrid">' + items.map(tarjeta).join('') + '</div></details>';
-      }).join('');
+      var disp = ADDONS.filter(function (a) { return estadoAddon(a, S.plan) === 'ok'; });
+      var cats = CATS.filter(function (c) { return disp.some(function (a) { return a.cat === c.id; }); });
+      if (FILTRO && FILTRO !== 'sel' && !cats.some(function (c) { return c.id === FILTRO; })) FILTRO = '';
+      var nSel = disp.filter(function (a) { return S.add[a.id]; }).length;
+      h += '<div class="chips" role="group" aria-label="Categorías"><button type="button" data-f=""' + (FILTRO === '' ? ' class="on"' : '') + '>Todos</button>' +
+        cats.map(function (c) { return '<button type="button" data-f="' + c.id + '"' + (FILTRO === c.id ? ' class="on"' : '') + '>' + c.ic + ' ' + c.n + '</button>'; }).join('') +
+        '<button type="button" data-f="sel"' + (FILTRO === 'sel' ? ' class="on"' : '') + '>✓ Elegidos<b>' + nSel + '</b></button></div>';
+      var items = disp.filter(function (a) { return !FILTRO || (FILTRO === 'sel' ? S.add[a.id] : a.cat === FILTRO); });
+      h += items.length ? '<div class="agrid">' + items.map(tarjeta).join('') + '</div>' : '<p class="inclnote">Todavía no elegiste complementos.</p>';
       var incl = ADDONS.filter(function (a) { return estadoAddon(a, S.plan) === 'incl'; });
-      if (incl.length) h += '<p class="inclnote">Ya vienen en ' + pl.n + ': ' + incl.map(function (a) { return a.n; }).join(', ') + '.</p>';
+      if (incl.length) h += '<p class="inclnote"><b>Ya vienen en ' + pl.n + ':</b> ' + incl.map(function (a) { return a.n; }).join(', ') + '.</p>';
     }
     if (verSedes) {
       var sp = r2((pp[S.per] || 0) * (1 - SEDE_DESC));
-      h += '<div class="addon"><div class="ic">📍</div><div class="tx"><b>Sedes adicionales</b><span>Cada sede adicional tiene 35 % de descuento sobre el precio de tu plan: ' + corto(sp) + ' por sede / ' + PER[S.per].u + '.</span></div>' +
+      h += '<div class="sede"><div class="ic"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#1DCD9F" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg></div>' +
+        '<div class="tx"><b>Sedes adicionales</b><span>35 % de descuento sobre el precio de tu plan: ' + corto(sp) + ' por sede / ' + PER[S.per].u + '.</span></div>' +
         '<div class="qty"><button type="button" data-s="-1"' + (lock || S.sedes <= 0 ? ' disabled' : '') + ' aria-label="Quitar sede">−</button><span>' + S.sedes + '</span><button type="button" data-s="1"' + (lock || S.sedes >= 20 ? ' disabled' : '') + ' aria-label="Sumar sede">+</button></div></div>';
     }
     $('addons').innerHTML = h;
+    each('#addons .chips button', function (b) { b.onclick = function () { FILTRO = b.getAttribute('data-f'); renderAddons(); }; });
     each('#addons input[data-a]', function (i) { i.onchange = function () { if (i.checked) S.add[i.getAttribute('data-a')] = 1; else delete S.add[i.getAttribute('data-a')]; renderAll(); }; });
     each('#addons button[data-s]', function (b) { b.onclick = function () { S.sedes = Math.min(20, Math.max(0, S.sedes + Number(b.getAttribute('data-s')))); renderAll(); }; });
     each('#addons .ainfo', function (b) {
@@ -366,6 +369,39 @@
         if (abrir) { cell.classList.add('tip'); b.setAttribute('aria-expanded', 'true'); }
       };
     });
+  }
+
+  // Tarjeta del costado del hero: con propuesta, el ejecutivo y el total; sin propuesta, los 3 pasos.
+  function renderHero() {
+    var c = calc(S);
+    $('stOnb').textContent = c.onb + ' días';
+    $('barPlan').textContent = c.pl.n + ' · ' + PER[S.per].n;
+    $('barTot').textContent = usd(c.hoy);
+    if (Q) {
+      var ini = (Q.ej || 'F').trim().split(/\s+/).map(function (w) { return w.charAt(0); }).slice(0, 2).join('').toUpperCase();
+      var vig = Q.vig ? new Date(Q.vig + 'T23:59:59') : null;
+      $('hSide').innerHTML = '<div class="pcard"><span class="kick">Preparada por tu ejecutivo</span>' +
+        '<div class="ejrow"><span class="av">' + esc(ini) + '</span><div><b>' + esc(Q.ej || 'Equipo comercial Fitco') + '</b><span>' + (vig && !isNaN(vig) ? 'Propuesta válida hasta el ' + fdate(vig) : 'Ejecutivo comercial Fitco') + '</span></div></div>' +
+        (Q.msg ? '<div class="quote">“' + esc(Q.msg) + '”</div>' : '') +
+        '<div class="ptot"><span><b>' + esc(c.pl.n) + '</b>' + PER[S.per].n + (S.desc ? ' · −' + S.desc + '%' : '') + '</span><strong>' + usd(c.hoy) + '</strong></div>' +
+        '<div class="acts"><a class="btn btn-p" href="#compra">Continuar al pago</a>' + (Q.wa ? '<a class="btn wa" href="' + waLink(Q.wa) + '" target="_blank" rel="noopener">Escribir por WhatsApp</a>' : '') + '</div></div>';
+    } else {
+      $('hSide').innerHTML = '<div class="pcard"><span class="kick">Tu compra en 3 pasos</span><div class="steps3">' +
+        '<div class="s3 on"><b>#01</b><div><strong>Elige tu plan</strong><span>' + esc(c.pl.n) + ' · ' + PER[S.per].n + '</span></div></div>' +
+        '<div class="s3"><b>#02</b><div><strong>Suma complementos</strong><span>Solo lo que necesitas, cuando lo necesitas.</span></div></div>' +
+        '<div class="s3"><b>#03</b><div><strong>Completa tus datos y paga</strong><span>Al terminar te llega tu acceso al sistema.</span></div></div></div>' +
+        '<div class="ptot"><span>Pagas hoy</span><strong>' + usd(c.hoy) + '</strong></div></div>';
+    }
+  }
+
+  // Barra inferior con el total: se ve mientras la sección de compra no está en pantalla.
+  function barra() {
+    var bar = $('bar'), co = $('compra'), hero = $('top');
+    if (!('IntersectionObserver' in window)) return;
+    var vis = { co: false, hero: true };
+    function upd() { bar.classList.toggle('show', !vis.co && !vis.hero && !$('done').offsetParent); }
+    new IntersectionObserver(function (es) { es.forEach(function (e) { vis[e.target === co ? 'co' : 'hero'] = e.isIntersecting; }); upd(); }, { threshold: 0.05 }).observe(co);
+    new IntersectionObserver(function (es) { es.forEach(function (e) { vis.hero = e.isIntersecting; }); upd(); }, { threshold: 0.2 }).observe(hero);
   }
 
   function cerrarTips() { each('.acell.tip', function (x) { x.classList.remove('tip'); x.querySelector('.ainfo').setAttribute('aria-expanded', 'false'); }); }
@@ -469,7 +505,7 @@
   // Muestra la confirmación cuando la pasarela aprueba el pago: window.FitcoPago.confirmar()
   function confirmar() {
     var c = calc(S);
-    $('compra').hidden = true; document.querySelector('.hero').hidden = true; $('done').hidden = false;
+    each('#pagar > section:not(#done)', function (s) { s.hidden = true; }); $('bar').classList.remove('show'); $('done').hidden = false;
     $('doneSub').textContent = 'Pagaste ' + usd(c.hoy) + ' por ' + c.pl.n + ' (' + PER[S.per].n.toLowerCase() + '). Te enviamos tu acceso a ' + $('fMail').value.trim() + '.';
     $('doneSum').innerHTML = 'Tu onboarding dura <b>' + c.onb + ' días</b>. Tu ' + PER[S.per].u + ' empieza a contar el <b>' + fdate(c.inicio) + '</b> y tu próximo cobro es de <b>' + usd(c.prox) + '</b> el <b>' + fdate(c.proxFecha) + '</b>.';
     window.scrollTo(0, 0);
