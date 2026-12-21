@@ -24,7 +24,7 @@ add_action(
 			}
 		}
 		$dir = get_stylesheet_directory_uri() . '/cotizaciones/';
-		$ver = '2.0.0';
+		$ver = '3.0.0';
 		wp_enqueue_style( 'fitco-cotizaciones', $dir . 'cot.css', array(), $ver );
 		wp_enqueue_script( 'fitco-cotizaciones', $dir . 'cot.js', array(), $ver, array( 'in_footer' => true, 'strategy' => 'defer' ) );
 	},
@@ -42,6 +42,8 @@ add_filter(
 	},
 	999
 );
+/* Sin el boton flotante de WhatsApp (Joinchat) en esta pagina. */
+add_filter( 'joinchat_show', '__return_false', 999 );
 add_filter( 'wpseo_robots', function () { return 'noindex, nofollow'; }, 999 );
 if ( ! headers_sent() ) {
 	header( 'X-Robots-Tag: noindex, nofollow', true );

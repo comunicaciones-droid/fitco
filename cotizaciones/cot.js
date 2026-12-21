@@ -184,7 +184,25 @@
   var EA = { add: {}, sedes: 0, cat: '', q: '' };
   var K_EJ = 'fcot_ejecutivo';
 
+  function cerrarTips() {
+    Array.prototype.forEach.call(document.querySelectorAll('.acell.tip'), function (x) { x.classList.remove('tip'); x.querySelector('.ainfo').setAttribute('aria-expanded', 'false'); });
+  }
+
+  // Menú del header del sitio (igual que en el home)
+  function menuSitio() {
+    var h = document.querySelector('.fsite .m-hdr'); if (!h) return;
+    var b = h.querySelector('.m-burger');
+    if (b) b.addEventListener('click', function () { var o = h.classList.toggle('m-open'); b.setAttribute('aria-expanded', o ? 'true' : 'false'); b.setAttribute('aria-label', o ? 'Cerrar menú' : 'Abrir menú'); });
+    Array.prototype.forEach.call(h.querySelectorAll('.dd .ddb'), function (d) {
+      d.addEventListener('click', function () { if (window.innerWidth <= 1100) d.parentNode.classList.toggle('m-sub'); });
+    });
+    Array.prototype.forEach.call(h.querySelectorAll('.m-nav a'), function (a) { a.addEventListener('click', function () { h.classList.remove('m-open'); }); });
+  }
+
   function init() {
+    menuSitio();
+    document.addEventListener('click', function (ev) { if (!ev.target.closest || !ev.target.closest('.atip')) cerrarTips(); });
+    document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cerrarTips(); });
     $('ePlan').innerHTML = PLANS.map(function (p) { return '<option value="' + p.id + '">' + p.n + '</option>'; }).join('');
     $('ePlan').value = 'growth';
     $('ePais').innerHTML = Object.keys(PAISES).map(function (k) { return '<option value="' + k + '">' + PAISES[k] + '</option>'; }).join('');
@@ -236,14 +254,25 @@
       return (!EA.cat || (EA.cat === 'sel' ? EA.add[a.id] : a.cat === EA.cat)) && (!EA.q || norm(a.n + ' ' + a.d + ' ' + catDe(a).n).indexOf(norm(EA.q)) >= 0);
     }).sort(function (x, y) { return ord[estadoAddon(x, plan)] - ord[estadoAddon(y, plan)]; });
     $('eList').innerHTML = items.length ? items.map(function (a) {
-      var st = estadoAddon(a, plan), on = !!EA.add[a.id], am = mesAddon(a), au = unicoAddon(a);
-      var tag = st === 'incl' ? '<span class="tg incl">Incluido en ' + planCorto(plan) + '</span>' : st === 'no' ? '<span class="tg no">Desde ' + planCorto(a.min) + '</span>' : st === 'nocur' ? '<span class="tg no">Solo en USD</span>' : '<span class="tg">' + catDe(a).n + '</span>';
-      var pr = st === 'nocur' ? '—' : am && au ? corto(am) + '/mes + ' + corto(au) + ' único' : au ? corto(au) + ' pago único' : corto(am) + '/mes';
-      return '<label class="eitem ' + (st !== 'ok' ? 'off' : '') + ' ' + (on ? 'on' : '') + '"><input type="checkbox" data-a="' + a.id + '" ' + (on && st === 'ok' ? 'checked' : '') + ' ' + (st !== 'ok' ? 'disabled' : '') + '>' +
-        '<span class="tx"><b>' + esc(a.n) + '</b> ' + tag + '<span>' + esc(a.d) + (a.nota ? ' <i>' + esc(a.nota) + '</i>' : '') + '</span></span><span class="pr">' + pr + '</span></label>';
+      var st = estadoAddon(a, plan), on = !!EA.add[a.id] && st === 'ok', am = mesAddon(a), au = unicoAddon(a);
+      var tag = st === 'incl' ? '<span class="tg incl">Incluido en ' + planCorto(plan) + '</span>' : st === 'no' ? '<span class="tg no">Desde ' + planCorto(a.min) + '</span>' : st === 'nocur' ? '<span class="tg no">Solo en USD</span>' : '';
+      var pr = st === 'incl' ? tag : st !== 'ok' ? tag : am && au ? '<b>' + corto(am) + '</b>/mes + <b>' + corto(au) + '</b> único' : au ? '<b>' + corto(au) + '</b> pago único' : '<b>' + corto(am) + '</b>/mes';
+      return '<div class="acell' + (st !== 'ok' ? ' off' : '') + (on ? ' on' : '') + '">' +
+        '<label class="acard"><span class="top"><span class="nm">' + esc(a.n) + '</span><input type="checkbox" data-a="' + a.id + '"' + (on ? ' checked' : '') + (st !== 'ok' ? ' disabled' : '') + '></span>' +
+        '<span class="pr">' + pr + '</span></label>' +
+        '<button type="button" class="ainfo" aria-label="Qué es ' + esc(a.n) + '" aria-expanded="false">i</button>' +
+        '<div class="atip" role="tooltip"><b>' + esc(a.n) + '</b>' + esc(a.d) + (a.nota ? '<i>' + esc(a.nota) + '</i>' : '') + '<span style="display:block;margin-top:6px;opacity:.7;font-size:12px">' + catDe(a).ic + ' ' + esc(catDe(a).n) + '</span></div></div>';
     }).join('') : '<p class="inclnote">No hay complementos con ese filtro.</p>';
     Array.prototype.forEach.call($('eList').querySelectorAll('input[data-a]'), function (i) {
       i.onchange = function () { if (i.checked) EA.add[i.getAttribute('data-a')] = 1; else delete EA.add[i.getAttribute('data-a')]; eLista(); eRender(); };
+    });
+    Array.prototype.forEach.call($('eList').querySelectorAll('.ainfo'), function (b) {
+      b.onclick = function (ev) {
+        ev.stopPropagation();
+        var cell = b.parentNode, abrir = !cell.classList.contains('tip');
+        cerrarTips();
+        if (abrir) { cell.classList.add('tip'); b.setAttribute('aria-expanded', 'true'); }
+      };
     });
     $('eNsel').textContent = Object.keys(EA.add).length;
   }
