@@ -1,0 +1,104 @@
+<div class="fsite"><header class="m-hdr" style="position: relative; z-index: 50; background: rgb(248, 248, 247); display: flex; align-items: center; gap: 28px; flex-wrap: wrap; padding: 18px 5vw;"><a aria-label="Fitco inicio" href="https://www.fitcolatam.com/"><img alt="Fitco" src="https://www.fitcolatam.com/wp-content/uploads/2026/12/fitco-home-logo-fitco.png" style="height: 40px; width: auto; display: block;"/></a><nav class="m-nav" style="display: flex; gap: 26px; flex-wrap: wrap; flex: 1 1 0%; justify-content: flex-end; align-items: center; font-size: 15px; font-weight: 500; margin-right: 8px;"><div class="dd"><button class="ddb" type="button">Tipos de negocios <svg aria-hidden="true" fill="none" height="12" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.4" viewbox="0 0 24 24" width="12"><path d="M6 9l6 6 6-6"></path></svg></button><div class="ddm"><a href="https://www.fitcolatam.com/pilates/">Pilates</a><a href="https://www.fitcolatam.com/barre/">Barre</a><a href="https://www.fitcolatam.com/tipos-de-centro-funcional/">Funcional</a><a href="https://www.fitcolatam.com/tipos-de-centro-indoor-cycling/">Cycling</a><a href="https://www.fitcolatam.com/fuerza/">Fuerza</a><a href="https://www.fitcolatam.com/tipos-de-centro-gimnasios/">Gimnasios</a><a href="https://www.fitcolatam.com/tipos-de-centro-deportes/">Academias deportivas</a><a href="https://www.fitcolatam.com/wellness/">Centros wellness</a></div></div><a href="https://www.fitcolatam.com/por-que-fitco/" style="color: rgb(25, 34, 66);">¿Por qué Fitco?</a><a href="https://www.fitcolatam.com/precios/" style="color: rgb(25, 34, 66);">Precios</a><div class="dd"><button class="ddb" type="button">Recursos <svg aria-hidden="true" fill="none" height="12" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.4" viewbox="0 0 24 24" width="12"><path d="M6 9l6 6 6-6"></path></svg></button><div class="ddm"><a href="https://www.fitcolatam.com/competencia/">Compara aquí</a><a href="https://www.fitcolatam.com/blog/">Blog</a><a href="https://www.fitcolatam.com/calculadora-adquisicion-clientes-fitness/">Calculadora</a></div></div><a href="https://www.fitcolatam.com/motioncrm/" style="color: rgb(25, 34, 66);">Motion CRM</a><a class="btn m-navcta" href="https://agenda-demo.fitcolatam.com/" target="_blank" rel="noopener">Agenda una demo</a></nav><a class="btn m-hdrcta" href="https://agenda-demo.fitcolatam.com/" target="_blank" rel="noopener" style="background: rgb(29, 205, 159); color: rgb(8, 18, 46); min-height: 44px; font-size: 15px;">Agenda una demo</a><button aria-expanded="false" aria-label="Abrir menú" class="m-burger" type="button"><span></span><span></span><span></span></button></header></div>
+<div class="fcot" id="pagar">
+<section class="hero">
+  <div class="wrap">
+    <h1 id="hTitle">Elige tu plan Fitco y empieza hoy</h1>
+    <p id="hSub">Escoge tu plan y tus complementos, acepta las condiciones y paga con tarjeta. En minutos tienes tu sistema listo.</p>
+    <div class="meta" id="hMeta"></div>
+    <div class="note-ej" id="hNote" hidden></div>
+  </div>
+</section>
+
+<div class="wrap layout" id="compra">
+  <main>
+    <div class="expired" id="expired">Esta propuesta ya venció. Escríbele a tu ejecutivo para que te envíe una nueva.</div>
+
+    <section class="card step" id="s1">
+      <h2><span class="num">1</span>Tu plan</h2>
+      <p class="sub">Puedes subir o bajar de plan después, desde tu sistema en <b>Mi plan Fitco</b>.</p>
+      <div class="lock" id="lockPlan" hidden>🔒 Tu ejecutivo dejó este plan listo para ti.</div>
+      <div class="segrow">
+        <div><div class="seglbl">Moneda</div><div class="seg" id="curSeg"></div></div>
+        <div><div class="seglbl">Contrato</div><div class="seg" id="seg"></div></div>
+      </div>
+      <div class="plans" id="plans"></div>
+    </section>
+
+    <section class="card step" id="s2">
+      <h2><span class="num">2</span>Complementos y sedes</h2>
+      <p class="sub">Súmalos ahora o cuando los necesites. Se cobran junto con tu plan. Toca la <b>i</b> para ver de qué trata cada uno.</p>
+      <div class="lock" id="lockAdd" hidden>🔒 Tu ejecutivo dejó tus complementos listos para ti.</div>
+      <div id="addons"></div>
+    </section>
+
+    <section class="card step" id="s3">
+      <h2><span class="num">3</span>Tus datos</h2>
+      <p class="sub">Con estos datos creamos tu acceso y emitimos tu comprobante.</p>
+      <div class="grid2" id="form">
+        <div class="subt">Tu cuenta</div>
+        <div class="f"><label for="fNeg">Nombre de tu negocio *</label><input id="fNeg" autocomplete="organization"><span class="er">Escribe el nombre de tu negocio.</span></div>
+        <div class="f"><label for="fNom">Tu nombre y apellido *</label><input id="fNom" autocomplete="name"><span class="er">Escribe tu nombre y apellido.</span></div>
+        <div class="f"><label for="fMail">Tu correo *</label><input id="fMail" type="email" autocomplete="email"><span class="hint">Será tu usuario para entrar al sistema.</span><span class="er">Revisa el correo.</span></div>
+        <div class="f"><label for="fTel">Tu WhatsApp *</label><input id="fTel" type="tel" autocomplete="tel" placeholder="+51 999 999 999"><span class="er">Escribe un número con código de país.</span></div>
+        <div class="subt">Datos para tu comprobante</div>
+        <div class="f"><label for="fPais">País *</label><select id="fPais"></select></div>
+        <div class="f"><label for="fDoc" id="lDoc">RUC *</label><input id="fDoc" inputmode="text"><span class="er" id="eDoc">Revisa el número.</span></div>
+        <div class="f full"><label for="fRaz">Razón social *</label><input id="fRaz"><span class="er">Escribe la razón social.</span></div>
+        <div class="f full"><label for="fDir">Dirección fiscal *</label><input id="fDir" autocomplete="street-address"><span class="er">Escribe la dirección fiscal.</span></div>
+        <div class="f full"><label for="fMailF">Correo para facturas *</label><input id="fMailF" type="email"><span class="hint">Aquí te llegan tus comprobantes cada vez que pagas.</span><span class="er">Revisa el correo.</span></div>
+      </div>
+    </section>
+
+    <section class="card step" id="s4">
+      <h2><span class="num">4</span>Revisa y acepta</h2>
+      <p class="sub">Lee el resumen y marca lo que aceptas para poder pagar.</p>
+      <div class="terms" id="termsBox"></div>
+      <div id="checks"></div>
+    </section>
+
+    <section class="card step" id="s5">
+      <h2><span class="num">5</span>Pago</h2>
+      <p class="sub">Tus datos de tarjeta van directo a la pasarela de pago: Fitco no ve ni guarda el número completo de tu tarjeta.</p>
+      <!-- Aquí va la pasarela de pago (la integra el equipo de Fitco). Los datos de la compra están en window.FitcoPago.pedido() -->
+      <div class="pasarela" id="fpg-pasarela">
+        <div class="pz-ic">💳</div>
+        <b>Pasarela de pago</b>
+        <span>Muy pronto podrás pagar aquí con tarjeta de crédito o débito.</span>
+      </div>
+      <div class="pay-row">
+        <button class="btn btn-p" id="payBtn" type="button" disabled>Pagar</button>
+        <small id="payNote">Al pagar se crea tu cuenta y se activa tu plan.</small>
+      </div>
+      <div class="missing" id="missing"></div>
+    </section>
+  </main>
+
+  <aside>
+    <div class="card sum" id="sum"></div>
+    <div class="card help" id="helpBox">
+      <b>¿Dudas antes de pagar?</b><br>
+      <span id="helpTxt"></span>
+    </div>
+  </aside>
+</div>
+
+<section id="done" hidden>
+  <div class="wrap">
+    <div class="card">
+      <div class="ok">✓</div>
+      <h2>¡Listo! Te damos la bienvenida a Fitco</h2>
+      <p class="mutp" id="doneSub"></p>
+      <div class="ev" id="doneSum"></div>
+      <h3>Qué sigue</h3>
+      <ol class="nx">
+        <li>Revisa tu correo: te llega tu acceso al sistema y tu comprobante de pago.</li>
+        <li>Entra a tu sistema. En <b>Configuración → Mi plan Fitco</b> ves tu plan, tu próximo cobro, tus tarjetas y tus facturas.</li>
+        <li>Sigue la guía de inicio para dejar tu negocio listo.</li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<div class="modal" id="modal" role="dialog" aria-modal="true"><div class="box" id="modalBox"></div></div>
+</div>
+<div class="fsite"><footer style="background: rgb(34, 45, 88); color: rgb(255, 255, 255); padding: 72px 5vw 40px;"><div style="max-width: 1200px; margin: 0px auto; display: flex; flex-direction: column; gap: 40px;"><div class="m-fgrid" style="display: grid; grid-template-columns: 1fr 1fr 1fr 1.3fr; gap: 40px;"><div style="display: flex; flex-direction: column; gap: 12px;"><b style="font-size: 17px; margin-bottom: 4px;">Contacto</b><a href="mailto:ventas@fitcolatam.com" style="color: rgba(255, 255, 255, 0.85); font-size: 16px;">ventas@fitcolatam.com</a><span style="color: rgba(255, 255, 255, 0.85); font-size: 16px;">+52 562 333 3330</span></div><div style="display: flex; flex-direction: column; gap: 12px;"><b style="font-size: 17px; color: rgb(255, 255, 255); margin-bottom: 4px;">Sobre Fitco</b><a href="https://www.fitcolatam.com/sobre-nosotros/" style="color: rgba(255, 255, 255, 0.85); font-size: 16px;">Nosotros</a><a href="https://www.fitcolatam.com/software/prensa/" style="color: rgba(255, 255, 255, 0.85); font-size: 16px;">Prensa</a><a href="https://www.fitcolatam.com/terminos-condiciones/" style="color: rgba(255, 255, 255, 0.85); font-size: 16px;">Términos y condiciones</a><a href="https://www.fitcolatam.com/politica-de-privacidad/" style="color: rgba(255, 255, 255, 0.85); font-size: 16px;">Política de privacidad</a></div><div style="display: flex; flex-direction: column; gap: 12px;"><b style="font-size: 17px; color: rgb(255, 255, 255); margin-bottom: 4px;">Recursos</b><a href="https://www.fitcolatam.com/blog/" style="color: rgba(255, 255, 255, 0.85); font-size: 16px;">Blog</a><a href="https://www.fitcolatam.com/software/recursos-de-marketing/" style="color: rgba(255, 255, 255, 0.85); font-size: 16px;">Recursos Fitco</a><a href="https://www.fitcolatam.com/competencia/" style="color: rgba(255, 255, 255, 0.85); font-size: 16px;">Compara aquí: Fitco vs Otros</a></div><div style="display: flex; flex-direction: column; gap: 14px; align-items: flex-start;"><b style="font-size: 26px; font-weight: 700; letter-spacing: -0.02em;">Agenda una demo gratis</b><p style="font-size: 15px; line-height: 1.6; color: rgba(255, 255, 255, 0.8);">Te mostramos en 30 minutos lo que podemos hacer por tu estudio fitness o gimnasio boutique.</p><a class="btn" href="https://agenda-demo.fitcolatam.com/" style="background: rgb(29, 205, 159); color: rgb(8, 18, 46); margin-top: 6px;">Demo gratis</a></div></div><div style="height: 1px; background: rgba(255, 255, 255, 0.18);"></div><p style="text-align: center; font-size: 15px; line-height: 1.6; color: rgba(255, 255, 255, 0.8); max-width: 980px; margin: 0px auto;">Somos un equipo especialista en el desarrollo del software N°1 especializado en centros fitness en Latam. Controla membresías, reservas e información de todo tu boutique fitness desde tu sistema integrado a tu web y aplicación Fitco.</p><div style="display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap;"><img alt="Fitco" src="https://www.fitcolatam.com/wp-content/uploads/2026/12/fitco-home-logo-fitco.png" style="height: 44px; width: auto; filter: brightness(0) invert(1);"/><div style="display: flex; gap: 12px;"><a aria-label="Instagram" href="https://www.instagram.com/fitcolatam/" style="width: 46px; height: 46px; border-radius: 50%; background: rgba(29, 205, 159, 0.14); display: grid; place-items: center;"><img alt="" src="https://www.fitcolatam.com/wp-content/uploads/2026/12/fitco-home-integracion-instagram.png" style="width: 24px; height: 24px;"/></a><a aria-label="LinkedIn" href="https://es.linkedin.com/company/fitco-inc" style="width: 46px; height: 46px; border-radius: 50%; background: rgba(29, 205, 159, 0.14); display: grid; place-items: center;"><svg aria-hidden="true" fill="none" height="22" stroke="#fff" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" viewbox="0 0 24 24" width="22"><rect height="18" rx="4" width="18" x="3" y="3"></rect><path d="M8 10v7M8 7v.01M12 17v-4a2 2 0 0 1 4 0v4M12 10v7"></path></svg></a><a aria-label="YouTube" href="https://www.youtube.com/channel/UC1Igq0wYfS5_WordgNxsupw" style="width: 46px; height: 46px; border-radius: 50%; background: rgba(29, 205, 159, 0.14); display: grid; place-items: center;"><svg aria-hidden="true" fill="none" height="22" stroke="#fff" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" viewbox="0 0 24 24" width="22"><rect height="14" rx="4" width="19" x="2.5" y="5"></rect><path d="M10 9.5v5l4.5-2.5z" fill="#fff"></path></svg></a></div><span style="font-size: 14px; color: rgba(255, 255, 255, 0.75);">© Fitco</span></div></div></footer></div>
