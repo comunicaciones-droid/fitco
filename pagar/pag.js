@@ -283,21 +283,22 @@
     $('pFine').textContent = 'Precios en ' + MONEDAS[CUR].n.toLowerCase() + ', antes de impuestos' + (IMP[CUR].r ? ' (' + IMP[CUR].n + ')' : '') + '.';
     $('plans').innerHTML = PLANS.map(function (p) {
       var pp = precioPlan(p.id), pr = pp[S.per], locked = S.lock.plan && p.id !== S.plan, on = p.id === S.plan;
-      var tag = Q ? (p.id === Q.plan ? '<span class="tg2">Tu propuesta</span>' : '') : (p.id === 'growth' ? '<span class="tg2">Más popular</span>' : '');
+      var tag = Q ? (p.id === Q.plan ? '<span class="tg2">✦ Tu propuesta</span>' : '') : (p.id === 'growth' ? '<span class="tg2">✦ Más popular</span>' : '');
       var meses = PER[S.per].meses, porMes = pr / meses;
       var refMes = pp.m || (pp.t ? pp.t / 3 : porMes);
       var ahorro = pr && refMes > porMes + 0.004 ? Math.round((1 - porMes / refMes) * 100) : 0;
       var priceH = pr
-        ? (ahorro ? '<s class="was">' + corto(refMes) + '</s>' : '') + '<div class="price">' + usd(porMes).replace(/\.00$/, '') + '</div><div class="cada">cada mes</div>' +
+        ? (ahorro ? '<s class="was">' + corto(refMes) + '</s>' : '') + '<div class="price">' + usd(porMes).replace(/\.00$/, '') + '</div><div class="cada">/mes</div>' +
           '<div class="eq">' + (S.per === 'm' ? 'Contrato mensual' : 'Pagas ' + corto(pr) + ' ' + (S.per === 'a' ? 'al año' : 'cada trimestre')) + '</div>'
         : !Object.keys(pp).length ? '<div class="na">Precio en ' + CUR + ' a consultar</div><div class="eq">Míralo en USD o escríbenos</div>'
         : '<div class="na">No disponible en ' + PER[S.per].n.toLowerCase() + '</div><div class="eq">Elige trimestral o anual</div>';
       var dis = !pr || locked;
       return '<div class="plan' + (on ? ' on' : '') + (dis ? ' dis' : '') + '" data-id="' + p.id + '" tabindex="' + (dis ? '-1' : '0') + '" role="radio" aria-checked="' + on + '"' + (dis ? ' aria-disabled="true"' : '') + '>' +
-        tag + '<h3>' + p.n.replace('Fitco ', '') + ' ' + EMOJI[p.id] + '</h3><div class="desc">' + p.d + '</div>' +
-        '<ul>' + p.top.map(function (t) { return '<li>' + nuevoTxt(t) + '</li>'; }).join('') + '</ul>' +
-        '<div class="pz">' + priceH + '<button type="button" class="more" data-more="' + p.id + '">Ver todo lo que incluye</button>' +
-        (dis ? '' : '<span class="btn btn-p pick">' + (on ? 'Plan elegido ✓' : 'Elegir ' + p.n.replace('Fitco ', '')) + '</span>') + '</div></div>';
+        tag + '<div class="ph"><h3>' + p.n.replace('Fitco ', '') + ' <span class="em">' + EMOJI[p.id] + '</span></h3><div class="desc">' + p.d + '</div></div>' +
+        '<div class="pz">' + priceH + '</div>' +
+        (dis ? '<span class="pick ghost">' + (locked ? 'No incluido en tu propuesta' : 'No disponible') + '</span>' : '<span class="pick">' + (on ? 'Plan elegido ✓' : 'Elegir ' + p.n.replace('Fitco ', '')) + '</span>') +
+        '<div class="feat"><ul>' + p.top.map(function (t) { return '<li>' + nuevoTxt(t) + '</li>'; }).join('') + '</ul>' +
+        '<button type="button" class="more" data-more="' + p.id + '">Ver todo lo que incluye →</button></div></div>';
     }).join('');
     each('#plans .plan', function (el) {
       function elegir() { if (el.classList.contains('dis')) return; S.plan = el.getAttribute('data-id'); renderAll(); }
@@ -387,9 +388,9 @@
         '<div class="acts"><a class="btn btn-p" href="#compra">Continuar al pago</a>' + (Q.wa ? '<a class="btn wa" href="' + waLink(Q.wa) + '" target="_blank" rel="noopener">Escribir por WhatsApp</a>' : '') + '</div></div>';
     } else {
       $('hSide').innerHTML = '<div class="pcard"><span class="kick">Tu compra en 3 pasos</span><div class="steps3">' +
-        '<div class="s3 on"><b>#01</b><div><strong>Elige tu plan</strong><span>' + esc(c.pl.n) + ' · ' + PER[S.per].n + '</span></div></div>' +
-        '<div class="s3"><b>#02</b><div><strong>Suma complementos</strong><span>Solo lo que necesitas, cuando lo necesitas.</span></div></div>' +
-        '<div class="s3"><b>#03</b><div><strong>Completa tus datos y paga</strong><span>Al terminar te llega tu acceso al sistema.</span></div></div></div>' +
+        '<div class="s3 on"><b>1</b><div><strong>Elige tu plan</strong><span>' + esc(c.pl.n) + ' · ' + PER[S.per].n + '</span></div></div>' +
+        '<div class="s3"><b>2</b><div><strong>Suma complementos</strong><span>Solo lo que necesitas, cuando lo necesitas.</span></div></div>' +
+        '<div class="s3"><b>3</b><div><strong>Completa tus datos y paga</strong><span>Al terminar te llega tu acceso al sistema.</span></div></div></div>' +
         '<div class="ptot"><span>Pagas hoy</span><strong>' + usd(c.hoy) + '</strong></div></div>';
     }
   }

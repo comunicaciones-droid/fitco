@@ -26,7 +26,7 @@ add_action(
 			}
 		}
 		$dir = get_stylesheet_directory_uri() . '/pagar/';
-		$ver = '2.0.0';
+		$ver = '3.0.0';
 		wp_enqueue_style( 'fitco-pagar', $dir . 'pag.css', array(), $ver );
 		wp_enqueue_script( 'fitco-pagar', $dir . 'pag.js', array(), $ver, array( 'in_footer' => true, 'strategy' => 'defer' ) );
 	},
