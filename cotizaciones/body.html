@@ -1,0 +1,169 @@
+<div class="fcot" id="ejecutivo">
+  <header class="fc-hdr">
+    <div class="fc-wrap fc-hdr-in">
+      <div class="fc-brand">
+        <img src="https://www.fitcolatam.com/wp-content/themes/hello-elementor-0109/precios/img/fitco-logo.png" alt="Fitco" class="fc-logo">
+        <span class="fc-sep" aria-hidden="true"></span>
+        <span class="fc-tool"><span class="fc-noprint">Cotizador</span><span class="fc-onlyprint">Cotización</span></span>
+      </div>
+      <span class="fc-badge">Uso interno · Ejecutivos de venta</span>
+    </div>
+  </header>
+
+  <main class="fc-wrap fc-main">
+    <div class="fc-intro">
+      <h1>Arma la cotización y envía el link de pago</h1>
+      <p>Completa los datos, revisa el resumen y genera un link único para que tu cliente pague directo. Los precios base son los de <a href="https://www.fitcolatam.com/precios/" target="_blank" rel="noopener">fitcolatam.com/precios</a>.</p>
+    </div>
+
+    <div class="fc-grid">
+      <form class="fc-form" id="fc-form" novalidate autocomplete="off">
+
+        <!-- 1. Ejecutivo -->
+        <section class="fc-card">
+          <div class="fc-card-h"><span class="fc-num">1</span><div><h2>Tus datos</h2><p>Se guardan en este navegador para la próxima vez.</p></div></div>
+          <div class="fc-fields c3">
+            <label class="fc-f"><span>Nombre del ejecutivo <b>*</b></span><input name="ej_nombre" required placeholder="Ej. Ana Torres"></label>
+            <label class="fc-f"><span>Email <b>*</b></span><input name="ej_email" type="email" required placeholder="ana@fitco.com.pe"></label>
+            <label class="fc-f"><span>WhatsApp</span><input name="ej_wsp" type="tel" placeholder="+51 999 999 999"></label>
+          </div>
+        </section>
+
+        <!-- 2. Cliente -->
+        <section class="fc-card">
+          <div class="fc-card-h"><span class="fc-num">2</span><div><h2>Cliente</h2><p>Así aparecerá en la página de pago.</p></div></div>
+          <div class="fc-fields c2">
+            <label class="fc-f"><span>Nombre del negocio <b>*</b></span><input name="cl_negocio" required placeholder="Ej. Studio Pilates Miraflores"></label>
+            <label class="fc-f"><span>Persona de contacto <b>*</b></span><input name="cl_contacto" required placeholder="Nombre y apellido"></label>
+            <label class="fc-f"><span>Email del cliente <b>*</b></span><input name="cl_email" type="email" required placeholder="cliente@negocio.com"></label>
+            <label class="fc-f"><span>WhatsApp / teléfono</span><input name="cl_tel" type="tel" placeholder="+51 ..."></label>
+            <label class="fc-f"><span>País</span>
+              <select name="cl_pais">
+                <option value="PE" data-cur="PEN">Perú</option>
+                <option value="MX" data-cur="MXN">México</option>
+                <option value="CO" data-cur="COP">Colombia</option>
+                <option value="CL" data-cur="CLP">Chile</option>
+                <option value="AR" data-cur="ARS">Argentina</option>
+                <option value="OT" data-cur="USD">Otro país (USD)</option>
+              </select>
+            </label>
+            <label class="fc-f"><span>RUC / RFC / NIT (opcional)</span><input name="cl_doc" placeholder="Para la factura"></label>
+            <label class="fc-f"><span>Tipo de negocio</span>
+              <select name="cl_tipo">
+                <option>Pilates</option><option>Barre</option><option>Funcional</option><option>Cycling</option><option>Fuerza</option>
+                <option>Gimnasio</option><option>Academia deportiva</option><option>Centro wellness</option><option>Yoga</option><option>Otro</option>
+              </select>
+            </label>
+            <label class="fc-f"><span>N.º de sedes</span><input name="cl_sedes" type="number" min="1" step="1" value="1"></label>
+          </div>
+        </section>
+
+        <!-- 3. Plan -->
+        <section class="fc-card">
+          <div class="fc-card-h"><span class="fc-num">3</span><div><h2>Plan</h2><p>Elige plan, ciclo de cobro y moneda. Puedes ajustar el precio si hay una negociación especial.</p></div></div>
+
+          <div class="fc-plans" role="radiogroup" aria-label="Plan">
+            <label class="fc-plan"><input type="radio" name="plan" value="Lite"><span class="fc-plan-in"><em>🌱</em><strong>Lite</strong><small data-ref="Lite">—</small></span></label>
+            <label class="fc-plan"><input type="radio" name="plan" value="Core"><span class="fc-plan-in"><em>💪</em><strong>Core</strong><small data-ref="Core">—</small></span></label>
+            <label class="fc-plan"><input type="radio" name="plan" value="Growth" checked><span class="fc-plan-in"><em>🚀</em><strong>Growth</strong><small data-ref="Growth">—</small><i class="fc-pop">Más popular</i></span></label>
+            <label class="fc-plan"><input type="radio" name="plan" value="Enterprise"><span class="fc-plan-in"><em>🏆</em><strong>Enterprise</strong><small data-ref="Enterprise">Precio a medida</small></span></label>
+          </div>
+
+          <div class="fc-fields c3">
+            <div class="fc-f"><span>Ciclo de cobro</span>
+              <div class="fc-seg" role="radiogroup" aria-label="Ciclo de cobro">
+                <label><input type="radio" name="ciclo" value="trimestral" checked><span>Trimestral</span></label>
+                <label><input type="radio" name="ciclo" value="anual"><span>Anual <i>-15%</i></span></label>
+              </div>
+            </div>
+            <label class="fc-f"><span>Moneda</span>
+              <select name="moneda">
+                <option value="PEN">🇵🇪 PEN · Sol</option>
+                <option value="USD">🇺🇸 USD · Dólar</option>
+                <option value="MXN">🇲🇽 MXN · Peso mexicano</option>
+                <option value="COP">🇨🇴 COP · Peso colombiano</option>
+                <option value="CLP">🇨🇱 CLP · Peso chileno</option>
+                <option value="ARS">🇦🇷 ARS · Peso argentino</option>
+              </select>
+            </label>
+            <label class="fc-f"><span>Precio mensual del plan <b>*</b></span>
+              <div class="fc-money"><i data-sym>S/</i><input name="precio" type="number" min="0" step="0.01" required inputmode="decimal"></div>
+              <small class="fc-hint" data-precio-hint></small>
+            </label>
+          </div>
+        </section>
+
+        <!-- 4. Add-ons -->
+        <section class="fc-card">
+          <div class="fc-card-h"><span class="fc-num">4</span><div><h2>Add-ons y otros conceptos</h2><p>Marca lo que incluye la propuesta e indica su precio y si es pago único o mensual.</p></div></div>
+          <div class="fc-addons" data-addons></div>
+          <button type="button" class="fc-btn ghost sm" data-add-extra>+ Agregar otro concepto</button>
+        </section>
+
+        <!-- 5. Condiciones -->
+        <section class="fc-card">
+          <div class="fc-card-h"><span class="fc-num">5</span><div><h2>Condiciones</h2><p>Descuento, impuestos, vigencia y un mensaje para el cliente.</p></div></div>
+          <div class="fc-fields c3">
+            <div class="fc-f"><span>Descuento sobre el plan</span>
+              <div class="fc-inline">
+                <input name="desc_valor" type="number" min="0" step="0.01" value="0" inputmode="decimal">
+                <select name="desc_tipo" aria-label="Tipo de descuento"><option value="pct">%</option><option value="monto">Monto</option></select>
+              </div>
+            </div>
+            <label class="fc-f"><span>Impuesto (IGV / IVA) %</span><input name="impuesto" type="number" min="0" max="100" step="0.01" value="0" inputmode="decimal"><small class="fc-hint">Déjalo en 0 si el precio ya lo incluye.</small></label>
+            <label class="fc-f"><span>Válida hasta</span><input name="vence" type="date"></label>
+          </div>
+          <label class="fc-f"><span>Mensaje para el cliente (opcional)</span><textarea name="notas" rows="3" maxlength="600" placeholder="Ej. Incluye 2 sesiones de onboarding y migración de tu base de clientes."></textarea></label>
+        </section>
+      </form>
+
+      <!-- Resumen -->
+      <aside class="fc-side">
+        <div class="fc-sum" id="fc-sum">
+          <div class="fc-sum-h">
+            <div><small>Cotización</small><strong data-s="id">—</strong></div>
+            <div class="r"><small>Válida hasta</small><strong data-s="vence">—</strong></div>
+          </div>
+          <div class="fc-sum-cl">
+            <strong data-s="negocio">Nombre del negocio</strong>
+            <span data-s="contacto">Contacto · email</span>
+          </div>
+          <ul class="fc-lines" data-s="lines"></ul>
+          <dl class="fc-tot">
+            <div><dt>Subtotal</dt><dd data-s="sub">—</dd></div>
+            <div data-row="desc" hidden><dt>Descuento</dt><dd data-s="desc">—</dd></div>
+            <div data-row="imp" hidden><dt data-s="imp-l">Impuesto</dt><dd data-s="imp">—</dd></div>
+            <div class="big"><dt>Total a pagar</dt><dd data-s="total">—</dd></div>
+          </dl>
+          <p class="fc-renew" data-s="renew"></p>
+          <div class="fc-pinfo" data-s="pinfo"></div>
+
+          <div class="fc-err" data-err hidden></div>
+
+          <button type="button" class="fc-btn primary block" data-generate>Generar link de pago</button>
+
+          <div class="fc-link" data-linkbox hidden>
+            <label class="fc-f"><span>Link para el cliente</span>
+              <div class="fc-copy"><input data-link readonly><button type="button" class="fc-btn sm" data-copy>Copiar</button></div>
+            </label>
+            <div class="fc-share">
+              <a class="fc-btn wsp sm" data-wsp target="_blank" rel="noopener">WhatsApp</a>
+              <a class="fc-btn ghost sm" data-mail>Email</a>
+              <a class="fc-btn ghost sm" data-open target="_blank" rel="noopener">Ver como cliente</a>
+              <button type="button" class="fc-btn ghost sm" data-print>PDF</button>
+            </div>
+          </div>
+
+          <button type="button" class="fc-reset" data-reset>Nueva cotización</button>
+        </div>
+
+        <div class="fc-recent" data-recent-box hidden>
+          <h3>Tus últimas cotizaciones</h3>
+          <ul data-recent></ul>
+        </div>
+      </aside>
+    </div>
+  </main>
+
+  <div class="fc-toast" data-toast role="status" aria-live="polite"></div>
+</div>
