@@ -1,439 +1,321 @@
-/* Cotizador Fitco (uso interno de ejecutivos).
- * - Para cambiar un precio de plan: edita PRECIOS (mismos valores que /precios, precio mensual).
- * - Para cambiar la lista de add-ons: edita ADDONS.
- * - PAY_URL es la pagina donde el cliente ve y paga la cotizacion. El link lleva la
- *   cotizacion completa codificada en el parametro ?c= (no se guarda en el servidor). */
+/* Armar propuesta (uso interno de ejecutivos) · fitcolatam.com/cotizaciones
+ * Replica la vista "Armar propuesta (ejecutivo)" del prototipo "Fitco · Landing de compra".
+ * El link lleva la propuesta completa codificada en ?c= (no se guarda en el servidor).
+ * La pagina de pago (PAY_URL) lee ese mismo formato: {plan, per, desc, dur, perm, add, sedes, pais, cur, lock, ej, wa, neg, con, vig, msg, v}.
+ * Precios y complementos: catalogo de abajo (Mi plan Fitco, QA dic-2026). */
 (function () {
   'use strict';
-
-  var root = document.querySelector('.fcot');
-  if (!root) return;
+  if (!document.querySelector('.fcot')) return;
 
   var PAY_URL = 'https://www.fitcolatam.com/pagar/';
 
-  /* Precio mensual por moneda (igual que fitcolatam.com/precios). */
-  var PRECIOS = {
-    Lite: {
-      USD: { trimestral: 59, anual: 49 }, MXN: { trimestral: 999, anual: 849 }, PEN: { trimestral: 209, anual: 169 },
-      CLP: { trimestral: 54999, anual: 45999 }, ARS: { trimestral: 87999, anual: 72999 }, COP: { trimestral: 190999, anual: 158999 }
-    },
-    Core: {
-      USD: { trimestral: 99, anual: 89 }, MXN: { trimestral: 1999, anual: 1699 }, PEN: { trimestral: 339, anual: 309 },
-      CLP: { trimestral: 91999, anual: 82999 }, ARS: { trimestral: 146999, anual: 131999 }, COP: { trimestral: 320999, anual: 287999 }
-    },
-    Growth: {
-      USD: { trimestral: 169, anual: 149 }, MXN: { trimestral: 3299, anual: 2799 }, PEN: { trimestral: 579, anual: 509 },
-      CLP: { trimestral: 156999, anual: 138999 }, ARS: { trimestral: 249999, anual: 219999 }, COP: { trimestral: 546999, anual: 481999 }
-    }
-  };
-  var SIMBOLO = { USD: '$', ARS: '$', MXN: '$', CLP: '$', COP: '$', PEN: 'S/' };
-  var SIN_DECIMALES = { CLP: 1, COP: 1, ARS: 1 };
-  var MESES = { trimestral: 3, anual: 12 };
-
-  /* Add-ons de /precios. tipo: 'u' = pago unico, 'm' = mensual (se cobra por cada mes del ciclo). */
-  var ADDONS = [
-    { n: 'App personalizada', d: 'Reservas y pagos desde su propia app', t: 'm' },
-    { n: 'Web personalizada', d: 'Su logo, colores y dominio propio', t: 'u' },
-    { n: 'Migración avanzada', d: 'Cambio de sistema sin errores', t: 'u' },
-    { n: 'Clases online', d: 'Para alumnos a distancia', t: 'm' },
-    { n: 'Clases pre grabadas', d: 'Contenido on demand', t: 'm' },
-    { n: 'Factura electrónica', d: 'Emitir facturas desde el sistema', t: 'm' },
-    { n: 'Acceso con torniquete', d: 'Control de acceso al centro', t: 'u' },
-    { n: 'Acceso biométrico', d: 'Control de acceso con huella', t: 'u' },
-    { n: 'Dominio personalizado', d: 'Dominio propio para su web', t: 'u' }
+  /* ===================== CATÁLOGO ===================== */
+  var PER = { m: { n: 'Mensual', meses: 1, u: 'mes' }, t: { n: 'Trimestral', meses: 3, u: 'trimestre' }, a: { n: 'Anual', meses: 12, u: 'año' } };
+  var PLANS = [
+    { id: 'lite', n: 'Fitco Lite' },
+    { id: 'core', n: 'Fitco Core' },
+    { id: 'growth', n: 'Fitco Growth' },
+    { id: 'ent', n: 'Fitco Enterprise' }
   ];
+  // Precio por mes, antes de impuestos. USD: "Reglas de cobro Fitco" (3-dic-2026). MXN, PEN y CLP: fitcolatam.com/precios.
+  // Enterprise en MXN: hoja "Precio Planes"; en PEN y CLP no hay precio publicado. El mensual cuesta lo mismo que el trimestral (Lite no tiene mensual).
+  var PRECIOS = {
+    lite: { USD: { t: 59, a: 49 }, MXN: { t: 999, a: 849 }, PEN: { t: 209, a: 169 }, CLP: { t: 54999, a: 45999 } },
+    core: { USD: { t: 99, a: 89 }, MXN: { t: 1999, a: 1699 }, PEN: { t: 339, a: 309 }, CLP: { t: 91999, a: 82999 } },
+    growth: { USD: { t: 169, a: 149 }, MXN: { t: 3299, a: 2799 }, PEN: { t: 579, a: 509 }, CLP: { t: 156999, a: 138999 } },
+    ent: { USD: { t: 349, a: 308 }, MXN: { t: 6999, a: 5999 } }
+  };
+  // Onboarding: el periodo empieza a contar al terminarlo.
+  var ONB = { lite: 7, core: 7, growth: 15, ent: 15 };
+  var NIVEL = { lite: 0, core: 1, growth: 2, ent: 3 };
+  var CATS = [
+    { id: 'res', n: 'Reservas y clases', ic: '📅' },
+    { id: 'ven', n: 'Ventas, membresías y pagos', ic: '💳' },
+    { id: 'mkt', n: 'Marketing y experiencia', ic: '📣' },
+    { id: 'rep', n: 'Reportes y operaciones', ic: '📊' },
+    { id: 'ope', n: 'Operaciones / Configuración', ic: '⚙️' }
+  ];
+  // min = desde qué plan se puede comprar; incl = planes que ya lo traen; mes = USD por mes; unico = USD pago único.
+  var ADDONS = [
+    { id: 'crm', cat: 'ven', n: 'CRM', d: 'Gestiona tus prospectos y ventas en un solo lugar.', min: 'lite', mes: 150, incl: ['ent'], nota: 'Las plantillas de WhatsApp y la IA se pagan aparte.' },
+    { id: 'crmimpl', cat: 'ven', n: 'Implementación y entrenamiento del CRM', d: 'Configuramos tu CRM y entrenamos a tu equipo.', min: 'lite', unico: 150 },
+    { id: 'zoom', cat: 'res', n: 'Clases en vivo (Zoom)', d: 'Dicta clases en vivo por Zoom para tus clientes.', min: 'core', mes: 25 },
+    { id: 'vimeo', cat: 'res', n: 'Clases pregrabadas (Vimeo)', d: 'Ofrece clases pregrabadas para ver cuando quieran.', min: 'core', mes: 50 },
+    { id: 'biometrico', cat: 'res', n: 'Control de acceso biométrico', d: 'Controla el acceso con lector de huella o reconocimiento facial.', min: 'growth', unico: 150 },
+    { id: 'torniquete', cat: 'res', n: 'Control de acceso con torniquete', d: 'Controla el acceso con torniquetes conectados al sistema.', min: 'growth', unico: 150 },
+    { id: 'salas', cat: 'res', n: 'Salas personalizadas', d: 'Configura salas y la ubicación de cada cliente en clase.', min: 'core', mes: 12, incl: ['growth', 'ent'] },
+    { id: 'establecimiento', cat: 'res', n: 'Lista de espera, cancelaciones y tiempos de reserva', d: 'Administra lista de espera, cancelaciones y tiempos de reserva.', min: 'core', mes: 36, incl: ['lite', 'core', 'growth', 'ent'] },
+    { id: 'liberadas', cat: 'res', n: 'Reservas liberadas', d: 'Libera las reservas no confirmadas para otros clientes.', min: 'core', mes: 20, incl: ['growth', 'ent'] },
+    { id: 'wellhub', cat: 'res', n: 'Wellhub + Totalpass', d: 'Integración con Wellhub (Gympass) y Totalpass.', min: 'core', mes: 20, incl: ['lite', 'core', 'growth', 'ent'] },
+    { id: 'classpass', cat: 'res', n: 'ClassPass', d: 'Integración con ClassPass.', min: 'core', mes: 20, incl: ['lite', 'core', 'growth', 'ent'], nota: 'Principalmente clientes de Chile.' },
+    { id: 'checkin', cat: 'res', n: 'App Fitco check-in', d: 'Check-in manual o automático de clientes desde la app.', min: 'core', mes: 29, incl: ['core', 'growth', 'ent'] },
+    { id: 'qr', cat: 'res', n: 'Código QR', d: 'Asistencia o reservas con código QR.', min: 'core', mes: 20, incl: ['ent'] },
+    { id: 'agenda', cat: 'res', n: 'Agenda web y app', d: 'Gestiona servicios y disponibilidad desde la web y la app.', min: 'growth', mes: 39, incl: ['growth', 'ent'] },
+    { id: 'limite', cat: 'res', n: 'Límite de reservas diarias', d: 'Define cuántas reservas puede hacer un cliente en un mismo día.', min: 'core', mes: 20 },
+    { id: 'anticipadas', cat: 'res', n: 'Reservas anticipadas en planes de suscripción', d: 'Reserva con anticipación todas las clases del plan, respetando el límite mensual.', min: 'growth', mes: 25 },
+    { id: 'fe', cat: 'ven', n: 'Facturación electrónica', d: 'Emite facturas electrónicas desde el sistema.', min: 'growth', unico: 150, mes: 19, nota: 'Implementación de USD 150 (pago único) + USD 19 al mes.' },
+    { id: 'inventario', cat: 'ven', n: 'Inventario', d: 'Gestiona stock, precios y ventas de productos en tiempo real.', min: 'lite', mes: 20, incl: ['core', 'growth', 'ent'] },
+    { id: 'ventaonline', cat: 'ven', n: 'Venta online con pago presencial', d: 'Tus clientes compran online y pagan en el centro.', min: 'core', mes: 12 },
+    { id: 'meta', cat: 'ven', n: 'Meta de ventas de membresías y productos', d: 'Configura metas de venta de membresías y productos.', min: 'core', mes: 12, incl: ['growth', 'ent'] },
+    { id: 'autonro', cat: 'ven', n: 'Autogenerar número de comprobante', d: 'Genera solos los números de comprobante de venta.', min: 'core', mes: 12, incl: ['growth', 'ent'] },
+    { id: 'tiquetera', cat: 'ven', n: 'Impresión con tiquetera', d: 'Imprime comprobantes al vender productos.', min: 'core', mes: 12, incl: ['growth', 'ent'] },
+    { id: 'cargo', cat: 'ven', n: 'Cargo a tarjetas desde el sistema', d: 'Cobra tarjetas sin terminal físico.', min: 'core', mes: 20, incl: ['growth', 'ent'], nota: 'Solo clientes en México (Stripe).' },
+    { id: 'matricula', cat: 'ven', n: 'Matrícula obligatoria', d: 'Suma un cobro de matrícula aparte del plan mensual.', min: 'growth', mes: 20, incl: ['ent'] },
+    { id: 'noshow', cat: 'ven', n: 'No-show fee', d: 'Cobra una penalidad por clases no asistidas en planes ilimitados.', min: 'growth', mes: 49, incl: ['growth', 'ent'] },
+    { id: 'lateshow', cat: 'ven', n: 'Late-show fee', d: 'Penalidad menor si el cliente cancela fuera de plazo.', min: 'growth', mes: 49, incl: ['growth', 'ent'] },
+    { id: 'noshowbloqueo', cat: 'ven', n: 'No-show fee + bloqueo por acumulación', d: 'Cobra la multa completa al socio que ni avisó ni fue.', min: 'core', mes: 29, incl: ['growth', 'ent'] },
+    { id: 'noshowsesiones', cat: 'ven', n: 'No-show sessions + lista de espera + límite de reservas', d: 'Libera el cupo para la lista de espera y descuenta la sesión, sin cobrar.', min: 'lite', mes: 20, incl: ['lite', 'core', 'growth', 'ent'] },
+    { id: 'lateshowbloqueo', cat: 'ven', n: 'Late-show fee + bloqueo por acumulación', d: 'Multa reducida para el socio que avisó fuera de plazo.', min: 'growth', mes: 20, incl: ['growth', 'ent'] },
+    { id: 'dominio', cat: 'mkt', n: 'Dominio personalizado (implementación)', d: 'Configura un dominio propio para la página de tu centro.', min: 'lite', unico: 150, nota: 'Se cobra la implementación; el dominio y su alojamiento los paga el centro.' },
+    { id: 'apppers', cat: 'mkt', n: 'Aplicación personalizada', d: 'App de tu centro con tu marca.', min: 'growth', mes: 120, incl: ['ent'] },
+    { id: 'email', cat: 'mkt', n: 'Email marketing (Comunicaciones)', d: 'Envía campañas de email automatizadas a tus clientes.', min: 'lite', mes: 12, incl: ['growth', 'ent'] },
+    { id: 'cupones', cat: 'mkt', n: 'Cupones de descuento y regalos', d: 'Crea promociones y cupones para vender más y fidelizar.', min: 'core', mes: 24, incl: ['growth', 'ent'] },
+    { id: 'invitados', cat: 'mkt', n: 'Agregar invitados', d: 'Tus clientes suman invitados a sus clases.', min: 'growth', mes: 15, incl: ['growth', 'ent'] },
+    { id: 'gastos', cat: 'rep', n: 'Registro de gastos', d: 'Registra y controla los gastos del centro.', min: 'core', mes: 12 },
+    { id: 'repavz', cat: 'rep', n: 'Reportes avanzados', d: 'Reportes detallados del rendimiento de tu centro.', min: 'core', mes: 12, incl: ['growth', 'ent'] },
+    { id: 'bdcomp', cat: 'rep', n: 'Base de datos compartida', d: 'Comparte clientes, personal y planes entre sedes. Incluye la landing multisede.', min: 'core', mes: 50, incl: ['ent'], nota: 'Se paga por sede adicional.' },
+    { id: 'migbasica', cat: 'ope', n: 'Migración básica', d: 'Pasamos tu base de clientes (nombre, apellidos y correo) desde tu sistema anterior.', min: 'core', unico: 140 },
+    { id: 'migavz', cat: 'ope', n: 'Migración de datos avanzada', d: 'Pasamos tus clientes con su plan activo y configuraciones desde tu sistema anterior.', min: 'growth', unico: 240 }
+  ];
+  // Precio local [MXN, CLP, PEN]. El CRM y su implementación no tienen precio local.
+  var LOC = {
+    zoom: [500, 22500, 94], vimeo: [900, 45000, 188], biometrico: [3000, 135000, 563], torniquete: [3000, 135000, 563], salas: [240, 10800, 45],
+    establecimiento: [640, 32400, 135], liberadas: [400, 18000, 75], wellhub: [400, 18000, 75], classpass: [400, 18000, 75], checkin: [580, 26100, 109],
+    qr: [400, 18000, 75], agenda: [690, 35100, 146], limite: [400, 18000, 75], anticipadas: [450, 22500, 94], fe: [327, 17100, 71], inventario: [400, 18000, 75],
+    ventaonline: [240, 10800, 45], meta: [240, 10800, 45], autonro: [240, 10800, 45], tiquetera: [240, 10800, 45], cargo: [400, 18000, 75], matricula: [450, 22500, 94],
+    noshow: [880, 44100, 184], lateshow: [880, 44100, 184], noshowbloqueo: [580, 26100, 109], noshowsesiones: [400, 18000, 75], lateshowbloqueo: [400, 18000, 75],
+    dominio: [3000, 135000, 563], apppers: [2400, 108000, 450], email: [240, 10800, 45], cupones: [480, 21600, 90], invitados: [300, 13500, 56],
+    gastos: [240, 10800, 45], repavz: [240, 10800, 45], bdcomp: [900, 45000, 188], migbasica: [2800, 126000, 525], migavz: [4800, 216000, 900]
+  };
+  var LOC_FE_IMPL = [3000, 135000, 563];
+  var IDX = { MXN: 0, CLP: 1, PEN: 2 };
+  var SEDE_DESC = 0.35; // cada sede adicional: 35 % de descuento sobre el precio del plan
+  var PAISES = { PE: 'Perú', CO: 'Colombia', MX: 'México', CL: 'Chile', EC: 'Ecuador', OT: 'Otro país' };
+  var MONEDAS = { USD: { n: 'Dólares', p: 'USD ', d: 2, l: 'en-US' }, MXN: { n: 'Pesos mexicanos', p: 'MXN $', d: 2, l: 'en-US' }, PEN: { n: 'Soles', p: 'S/ ', d: 2, l: 'en-US' }, CLP: { n: 'Pesos chilenos', p: 'CLP $', d: 0, l: 'es-CL' } };
+  // Impuestos solo con factura local. En USD por Stripe USA no hay factura local.
+  var IMP = { USD: { r: 0, n: 'sin factura local' }, PEN: { r: 0.18, n: 'IGV 18 %' }, MXN: { r: 0.16, n: 'IVA 16 %' }, CLP: { r: 0.19, n: 'IVA 19 %' } };
+  var MONEDA_PAIS = { PE: 'PEN', MX: 'MXN', CL: 'USD', CO: 'USD', EC: 'USD', OT: 'USD' };
 
-  var K_EJ = 'fcot_ejecutivo', K_DRAFT = 'fcot_borrador', K_RECENT = 'fcot_recientes';
-
-  function $(s, c) { return (c || root).querySelector(s); }
-  function $$(s, c) { return Array.prototype.slice.call((c || root).querySelectorAll(s)); }
-  function esc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
-  function num(v) { var n = parseFloat(String(v).replace(',', '.')); return isFinite(n) && n > 0 ? n : 0; }
-  function round2(n) { return Math.round(n * 100) / 100; }
-  function store(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* sin almacenamiento */ } }
-  function load(k) { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } }
-
-  var form = $('#fc-form');
-  var F = function (name) { return form.elements[name]; };
-
-  function money(n, cur) {
-    var dec = SIN_DECIMALES[cur] ? 0 : 2;
-    var hasCents = Math.round(n * 100) % 100 !== 0;
-    return SIMBOLO[cur] + ' ' + n.toLocaleString('es-PE', { minimumFractionDigits: hasCents && dec ? 2 : 0, maximumFractionDigits: dec }) + ' ' + cur;
-  }
-  function fmtDate(iso) {
-    if (!iso) return '—';
-    var p = iso.split('-');
-    return p[2] + '/' + p[1] + '/' + p[0];
-  }
-  function todayISO(addDays) {
-    var d = new Date();
-    d.setDate(d.getDate() + (addDays || 0));
-    var m = String(d.getMonth() + 1).padStart(2, '0'), day = String(d.getDate()).padStart(2, '0');
-    return d.getFullYear() + '-' + m + '-' + day;
-  }
-  function newId() {
-    var d = new Date();
-    var ymd = String(d.getFullYear()).slice(2) + String(d.getMonth() + 1).padStart(2, '0') + String(d.getDate()).padStart(2, '0');
-    var r = Math.random().toString(36).slice(2, 6).toUpperCase().padEnd(4, '0');
-    return 'COT-' + ymd + '-' + r;
-  }
-  function b64url(str) {
-    var bytes = new TextEncoder().encode(str), bin = '';
+  /* ===================== UTILIDADES ===================== */
+  var CUR = 'USD';
+  function $(id) { return document.getElementById(id); }
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function r2(v) { return Math.round(v * 100) / 100; }
+  function usd(v) { var f = MONEDAS[CUR]; return f.p + Number(v).toLocaleString(f.l, { minimumFractionDigits: f.d, maximumFractionDigits: f.d }); }
+  function corto(v) { return usd(v).replace('.00', ''); }
+  function fdate(d) { return d.toLocaleDateString('es-PE', { day: 'numeric', month: 'short', year: 'numeric' }).replace('.', ''); }
+  function addMonths(d, m) { var x = new Date(d); x.setMonth(x.getMonth() + m); return x; }
+  function addDays(d, n) { var x = new Date(d); x.setDate(x.getDate() + n); return x; }
+  function enc(o) {
+    var bytes = new TextEncoder().encode(JSON.stringify(o)), bin = '';
     for (var i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
     return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  }
+  function planById(id) { for (var i = 0; i < PLANS.length; i++) if (PLANS[i].id === id) return PLANS[i]; return null; }
+  function planCorto(id) { return planById(id).n.replace('Fitco ', ''); }
+  function catDe(a) { for (var i = 0; i < CATS.length; i++) if (CATS[i].id === a.cat) return CATS[i]; return CATS[0]; }
+  // Precio del plan por periodo (total del periodo) en la moneda activa.
+  function precioPlan(id) {
+    var x = (PRECIOS[id] || {})[CUR];
+    if (!x) return {};
+    var o = { t: x.t * 3, a: x.a * 12 };
+    if (id !== 'lite') o.m = x.t;
+    return o;
+  }
+  function mesAddon(a) { if (a.mes == null) return undefined; if (CUR === 'USD') return a.mes; var l = LOC[a.id]; return l ? l[IDX[CUR]] : null; }
+  function unicoAddon(a) { if (a.unico == null) return undefined; if (CUR === 'USD') return a.unico; var l = a.id === 'fe' ? LOC_FE_IMPL : LOC[a.id]; return l ? l[IDX[CUR]] : null; }
+  // 'ok' se puede comprar, 'incl' ya viene en el plan, 'no' no disponible en el plan, 'nocur' sin precio en esta moneda
+  function estadoAddon(a, plan) {
+    if ((a.incl || []).indexOf(plan) >= 0) return 'incl';
+    if (NIVEL[plan] < NIVEL[a.min]) return 'no';
+    if (mesAddon(a) === null || unicoAddon(a) === null) return 'nocur';
+    return 'ok';
   }
 
   var toastT;
   function toast(msg) {
-    var t = $('[data-toast]');
-    t.textContent = msg;
-    t.classList.add('show');
-    clearTimeout(toastT);
-    toastT = setTimeout(function () { t.classList.remove('show'); }, 2200);
+    var t = document.querySelector('.toast');
+    if (!t) { t = document.createElement('div'); t.className = 'toast'; t.setAttribute('role', 'status'); document.querySelector('.fcot').appendChild(t); }
+    t.textContent = msg; t.classList.add('show');
+    clearTimeout(toastT); toastT = setTimeout(function () { t.classList.remove('show'); }, 2000);
   }
 
-  /* ---------- add-ons ---------- */
-  var adBox = $('[data-addons]');
-  function addonRow(a, custom) {
-    var row = document.createElement('div');
-    row.className = 'fc-ad' + (a.on ? ' on' : '');
-    row.setAttribute('data-ad', '');
-    if (custom) row.setAttribute('data-custom', '');
-    row.innerHTML =
-      '<label class="fc-ad-n"><input type="checkbox" data-ad-on' + (a.on ? ' checked' : '') + '>' +
-        (custom
-          ? '<input class="fc-ad-name" data-ad-name placeholder="Concepto (ej. Implementación)" value="' + esc(a.n) + '">'
-          : '<span><strong data-ad-label>' + esc(a.n) + '</strong><small>' + esc(a.d) + '</small></span>') +
-      '</label>' +
-      '<div class="fc-money"><i data-sym>' + SIMBOLO[F('moneda').value] + '</i><input type="number" min="0" step="0.01" inputmode="decimal" placeholder="0" data-ad-price aria-label="Precio" value="' + (a.p ? esc(a.p) : '') + '"></div>' +
-      '<select data-ad-type aria-label="Tipo de cobro"><option value="u"' + (a.t === 'u' ? ' selected' : '') + '>Pago único</option><option value="m"' + (a.t === 'm' ? ' selected' : '') + '>Mensual</option></select>' +
-      (custom ? '<button type="button" class="fc-ad-x" data-ad-del aria-label="Quitar">×</button>' : '<span></span>');
-    adBox.appendChild(row);
-    return row;
-  }
-  function buildAddons(saved) {
-    adBox.innerHTML = '';
-    var byName = {};
-    (saved || []).forEach(function (s) { if (!s.c) byName[s.n] = s; });
+  /* ===================== CÁLCULO (igual que la vista del cliente) ===================== */
+  function calc(s) {
+    CUR = s.cur || 'USD';
+    var pl = planById(s.plan), m = PER[s.per].meses, pp = precioPlan(s.plan);
+    var base = pp[s.per] || 0;
+    var desc = r2(base * (s.desc || 0) / 100);
+    var sedePrecio = r2(base * (1 - SEDE_DESC));
+    var sedes = r2(sedePrecio * (s.sedes || 0));
+    var rec = 0, unico = 0, lines = [];
     ADDONS.forEach(function (a) {
-      var s = byName[a.n];
-      addonRow({ n: a.n, d: a.d, t: s ? s.t : a.t, p: s ? s.p : '', on: s ? s.on : false });
+      if (!s.add[a.id]) return;
+      var st = estadoAddon(a, s.plan);
+      if (st === 'no' || st === 'nocur') return;
+      if (st === 'incl') { lines.push({ n: a.n, v: 0, u: 'incluido en tu plan' }); return; }
+      var am = mesAddon(a), au = unicoAddon(a);
+      var r = r2(am ? am * m : 0); rec += r; unico += au || 0;
+      var u = [am ? corto(am) + '/mes' + (m > 1 ? ' · ' + PER[s.per].n.toLowerCase() : '') : '', au ? (am ? '+ ' : '') + 'pago único' : ''].filter(Boolean).join(' ');
+      lines.push({ n: a.n, v: r2(r + (au || 0)), u: u });
     });
-    (saved || []).filter(function (s) { return s.c; }).forEach(function (s) { addonRow(s, true); });
+    var sub = r2(base - desc + sedes + rec + unico);
+    var tax = r2(sub * IMP[CUR].r);
+    var hoy = r2(sub + tax);
+    var descSigue = s.desc > 0 && (Number(s.dur) === 0 || Number(s.dur) > 1);
+    var prox = r2((base - (descSigue ? desc : 0) + sedes + rec) * (1 + IMP[CUR].r));
+    var onb = ONB[s.plan] || 0, inicio = addDays(new Date(), onb);
+    return { pl: pl, base: base, desc: desc, sedes: sedes, lines: lines, tax: tax, hoy: hoy, prox: prox, onb: onb, inicio: inicio, proxFecha: addMonths(inicio, m) };
   }
-  function readAddons() {
-    return $$('[data-ad]', adBox).map(function (r) {
-      var custom = r.hasAttribute('data-custom');
-      return {
-        c: custom ? 1 : 0,
-        n: custom ? $('[data-ad-name]', r).value.trim() : $('[data-ad-label]', r).textContent,
-        p: $('[data-ad-price]', r).value,
-        t: $('[data-ad-type]', r).value,
-        on: $('[data-ad-on]', r).checked
+
+  function summaryHTML(s, c, titulo) {
+    var h = '<h3>' + titulo + '</h3>';
+    h += '<div class="ln"><span>' + esc(c.pl.n) + ' · ' + PER[s.per].n + '</span><b>' + usd(c.base) + '</b></div>';
+    if (c.desc) h += '<div class="ln disc"><span>Descuento promocional −' + s.desc + '%' + (Number(s.dur) === 0 ? '' : ' (' + (Number(s.dur) === 1 ? 'solo este cobro' : Number(s.dur) + ' cobros') + ')') + '</span><b>−' + usd(c.desc) + '</b></div>';
+    if (s.sedes) h += '<div class="ln"><span>' + s.sedes + ' sede' + (s.sedes > 1 ? 's' : '') + ' adicional' + (s.sedes > 1 ? 'es' : '') + ' (−35%)</span><b>' + usd(c.sedes) + '</b></div>';
+    c.lines.forEach(function (l) { h += '<div class="ln"><span>' + esc(l.n) + ' <span style="color:var(--mut);font-size:12px">' + l.u + '</span></span><b>' + usd(l.v) + '</b></div>'; });
+    h += '<div class="hr"></div><div class="ln"><span>Impuestos <span style="color:var(--mut);font-size:12px">' + IMP[CUR].n + '</span></span><b>' + usd(c.tax) + '</b></div>';
+    h += '<div class="tot"><span>Pagas hoy</span><b>' + usd(c.hoy) + '</b></div>';
+    h += '<div class="next">Tienes <b>' + c.onb + ' días de onboarding</b>: tu ' + PER[s.per].u + ' empieza a contar el <b>' + fdate(c.inicio) + '</b>.<br>Tu próximo cobro: <b>' + usd(c.prox) + '</b> el <b>' + fdate(c.proxFecha) + '</b>. Se renueva solo cada ' + PER[s.per].u + ' hasta que canceles.</div>';
+    return h;
+  }
+
+  /* ===================== VISTA EJECUTIVO ===================== */
+  var EA = { add: {}, sedes: 0, cat: '', q: '' };
+  var K_EJ = 'fcot_ejecutivo';
+
+  function init() {
+    $('ePlan').innerHTML = PLANS.map(function (p) { return '<option value="' + p.id + '">' + p.n + '</option>'; }).join('');
+    $('ePlan').value = 'growth';
+    $('ePais').innerHTML = Object.keys(PAISES).map(function (k) { return '<option value="' + k + '">' + PAISES[k] + '</option>'; }).join('');
+    var v = addDays(new Date(), 7);
+    $('eVig').value = v.getFullYear() + '-' + String(v.getMonth() + 1).padStart(2, '0') + '-' + String(v.getDate()).padStart(2, '0');
+    try { var ej = JSON.parse(localStorage.getItem(K_EJ) || 'null'); if (ej) { $('eEj').value = ej.n || ''; $('eWa').value = ej.w || ''; } } catch (e) { /* sin almacenamiento */ }
+
+    $('eAdd').innerHTML = '<div class="ebar"><input id="eBus" type="search" placeholder="Buscar complemento (ej. QR, facturación, no-show)" aria-label="Buscar complemento">' +
+      '<div class="chips" id="eCats"><button type="button" class="chip2 on" data-c="">Todos</button>' + CATS.map(function (c) { return '<button type="button" class="chip2" data-c="' + c.id + '">' + c.ic + ' ' + c.n + '</button>'; }).join('') +
+      '<button type="button" class="chip2" data-c="sel">✓ Elegidos <b id="eNsel">0</b></button></div></div>' +
+      '<div id="eList"></div>' +
+      '<div class="addon"><div class="ic">📍</div><div class="tx"><b>Sedes adicionales</b><span>35 % de descuento sobre el precio del plan, cada una</span></div>' +
+      '<div class="qty"><button type="button" data-s="-1" aria-label="Quitar sede">−</button><span id="eq_sedes">0</span><button type="button" data-s="1" aria-label="Sumar sede">+</button></div></div>';
+
+    $('eBus').addEventListener('input', function () { EA.q = $('eBus').value.trim().toLowerCase(); eLista(); });
+    Array.prototype.forEach.call($('eCats').querySelectorAll('button'), function (b) {
+      b.onclick = function () {
+        EA.cat = b.getAttribute('data-c');
+        Array.prototype.forEach.call($('eCats').querySelectorAll('button'), function (x) { x.classList.toggle('on', x === b); });
+        eLista();
       };
     });
-  }
-
-  /* ---------- precios de lista ---------- */
-  function listPrice(plan, ciclo, cur) {
-    return PRECIOS[plan] && PRECIOS[plan][cur] ? PRECIOS[plan][cur][ciclo] : null;
-  }
-  function refreshRefs() {
-    var cur = F('moneda').value, ciclo = form.querySelector('[name=ciclo]:checked').value;
-    $$('[data-ref]').forEach(function (el) {
-      var p = listPrice(el.getAttribute('data-ref'), ciclo, cur);
-      el.textContent = p != null ? money(p, cur) + ' /mes' : 'Precio a medida';
+    Array.prototype.forEach.call($('eAdd').querySelectorAll('button[data-s]'), function (b) {
+      b.onclick = function () { EA.sedes = Math.min(20, Math.max(0, EA.sedes + Number(b.getAttribute('data-s')))); $('eq_sedes').textContent = EA.sedes; eRender(); };
     });
-    $$('[data-sym]').forEach(function (el) { el.textContent = SIMBOLO[cur]; });
-  }
-  function applyListPrice() {
-    var plan = form.querySelector('[name=plan]:checked').value;
-    var p = listPrice(plan, form.querySelector('[name=ciclo]:checked').value, F('moneda').value);
-    F('precio').value = p != null ? p : '';
-  }
-  function priceHint() {
-    var plan = form.querySelector('[name=plan]:checked').value, cur = F('moneda').value;
-    var p = listPrice(plan, form.querySelector('[name=ciclo]:checked').value, cur);
-    var h = $('[data-precio-hint]');
-    if (p == null) { h.textContent = 'Enterprise: ingresa el precio mensual acordado.'; return; }
-    var v = num(F('precio').value);
-    h.textContent = v && v !== p ? 'Precio especial · lista: ' + money(p, cur) : 'Precio de lista';
-  }
-
-  /* ---------- calculo ---------- */
-  function compute() {
-    var cur = F('moneda').value;
-    var ciclo = form.querySelector('[name=ciclo]:checked').value;
-    var meses = MESES[ciclo];
-    var plan = form.querySelector('[name=plan]:checked').value;
-    var precio = num(F('precio').value);
-    var lines = [{ n: 'Plan ' + plan + ' · ' + (ciclo === 'anual' ? 'Anual' : 'Trimestral'), d: money(precio, cur) + ' x ' + meses + ' meses', v: round2(precio * meses) }];
-    var mensualAddons = 0;
-    var ads = readAddons().filter(function (a) { return a.on && a.n && num(a.p) > 0; }).map(function (a) {
-      var p = num(a.p);
-      var v = a.t === 'm' ? round2(p * meses) : p;
-      if (a.t === 'm') mensualAddons += p;
-      lines.push({ n: a.n, d: a.t === 'm' ? money(p, cur) + ' x ' + meses + ' meses' : 'Pago único', v: v });
-      return { n: a.n, p: p, t: a.t };
+    ['ePlan', 'ePer', 'eDesc', 'eDur', 'ePais', 'eCur', 'eEj', 'eWa', 'eNeg', 'eCon', 'eVig', 'eMsg', 'pPlan', 'pPer', 'pAdd'].forEach(function (id) {
+      $(id).addEventListener('input', function () { var f = $(id).closest('.f'); if (f) f.classList.remove('bad'); eRender(); });
+      $(id).addEventListener('change', eRender);
     });
-    var sub = round2(lines.reduce(function (s, l) { return s + l.v; }, 0));
-    var planTotal = lines[0].v;
-    var dTipo = F('desc_tipo').value, dVal = num(F('desc_valor').value);
-    var desc = dTipo === 'pct' ? round2(planTotal * Math.min(dVal, 100) / 100) : Math.min(round2(dVal), planTotal);
-    var tasa = Math.min(num(F('impuesto').value), 100);
-    var base = round2(sub - desc);
-    var imp = round2(base * tasa / 100);
-    var total = round2(base + imp);
-    var renovPlan = round2(precio * meses * (dTipo === 'pct' ? (1 - Math.min(dVal, 100) / 100) : 1));
-    var renov = round2((renovPlan + mensualAddons * meses) * (1 + tasa / 100));
-    return { cur: cur, ciclo: ciclo, meses: meses, plan: plan, precio: precio, lines: lines, ads: ads, sub: sub, desc: desc, dTipo: dTipo, dVal: dVal, tasa: tasa, imp: imp, total: total, renov: renov };
+    $('ePlan').addEventListener('change', function () { eLista(); ePerOpts(); });
+    $('ePais').addEventListener('change', function () { $('eCur').value = MONEDA_PAIS[$('ePais').value] || 'USD'; eLista(); ePerOpts(); });
+    $('eCur').addEventListener('change', function () { eLista(); ePerOpts(); });
+    $('eCur').value = MONEDA_PAIS[$('ePais').value] || 'USD';
+    eLista();
+    ePerOpts();
+    $('gen').onclick = eGen;
+    $('cpLink').onclick = function () { copiar($('link').value, 'Link copiado'); };
+    $('cpWa').onclick = function () { copiar(eMsgWa(), 'Mensaje copiado'); };
   }
 
-  function render() {
-    var c = compute();
-    var S = function (k) { return $('[data-s="' + k + '"]'); };
-    S('id').textContent = state.id;
-    S('vence').textContent = fmtDate(F('vence').value);
-    S('negocio').textContent = F('cl_negocio').value.trim() || 'Nombre del negocio';
-    var cont = [F('cl_contacto').value.trim(), F('cl_email').value.trim()].filter(Boolean).join(' · ');
-    S('contacto').textContent = cont || 'Contacto · email';
-    S('lines').innerHTML = c.lines.map(function (l) {
-      return '<li><span>' + esc(l.n) + '<small>' + esc(l.d) + '</small></span><b>' + money(l.v, c.cur) + '</b></li>';
-    }).join('');
-    S('sub').textContent = money(c.sub, c.cur);
-    $('[data-row="desc"]').hidden = !c.desc;
-    S('desc').textContent = '- ' + money(c.desc, c.cur) + (c.dTipo === 'pct' ? ' (' + c.dVal + '% plan)' : '');
-    $('[data-row="imp"]').hidden = !c.imp;
-    S('imp-l').textContent = 'Impuesto (' + c.tasa + '%)';
-    S('imp').textContent = money(c.imp, c.cur);
-    S('total').textContent = money(c.total, c.cur);
-    S('renew').textContent = c.precio
-      ? 'Renovación: ' + money(c.renov, c.cur) + ' cada ' + (c.meses === 12 ? '12 meses' : '3 meses') + ' (plan + add-ons mensuales' + (c.desc && c.dTipo === 'monto' ? ', sin el descuento por monto' : '') + ').'
-      : '';
-    var ejl = [F('ej_nombre').value.trim(), F('ej_email').value.trim(), F('ej_wsp').value.trim()].filter(Boolean).join(' · ');
-    S('pinfo').innerHTML = (F('notas').value.trim() ? '<p>' + esc(F('notas').value.trim()) + '</p>' : '') +
-      (ejl ? '<p><b>Tu ejecutivo Fitco:</b> ' + esc(ejl) + '</p>' : '');
-    priceHint();
-    return c;
-  }
-
-  /* ---------- estado / borrador ---------- */
-  var state = { id: newId(), link: '' };
-
-  function snapshot() {
-    var d = { id: state.id, link: state.link, ad: readAddons() };
-    Array.prototype.forEach.call(form.elements, function (el) {
-      if (!el.name || el.closest('[data-ad]')) return;
-      if (el.type === 'radio') { if (el.checked) d[el.name] = el.value; }
-      else d[el.name] = el.value;
+  // Disponibles primero; los incluidos o no disponibles se ven pero no se pueden marcar.
+  function eLista() {
+    CUR = $('eCur').value;
+    var plan = $('ePlan').value, ord = { ok: 0, incl: 1, no: 2, nocur: 2 };
+    function norm(t) { return t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''); }
+    // si un elegido deja de estar disponible para el plan o la moneda, se quita
+    Object.keys(EA.add).forEach(function (id) { var a = ADDONS.filter(function (x) { return x.id === id; })[0]; if (estadoAddon(a, plan) !== 'ok') delete EA.add[id]; });
+    var items = ADDONS.filter(function (a) {
+      return (!EA.cat || (EA.cat === 'sel' ? EA.add[a.id] : a.cat === EA.cat)) && (!EA.q || norm(a.n + ' ' + a.d + ' ' + catDe(a).n).indexOf(norm(EA.q)) >= 0);
+    }).sort(function (x, y) { return ord[estadoAddon(x, plan)] - ord[estadoAddon(y, plan)]; });
+    $('eList').innerHTML = items.length ? items.map(function (a) {
+      var st = estadoAddon(a, plan), on = !!EA.add[a.id], am = mesAddon(a), au = unicoAddon(a);
+      var tag = st === 'incl' ? '<span class="tg incl">Incluido en ' + planCorto(plan) + '</span>' : st === 'no' ? '<span class="tg no">Desde ' + planCorto(a.min) + '</span>' : st === 'nocur' ? '<span class="tg no">Solo en USD</span>' : '<span class="tg">' + catDe(a).n + '</span>';
+      var pr = st === 'nocur' ? '—' : am && au ? corto(am) + '/mes + ' + corto(au) + ' único' : au ? corto(au) + ' pago único' : corto(am) + '/mes';
+      return '<label class="eitem ' + (st !== 'ok' ? 'off' : '') + ' ' + (on ? 'on' : '') + '"><input type="checkbox" data-a="' + a.id + '" ' + (on && st === 'ok' ? 'checked' : '') + ' ' + (st !== 'ok' ? 'disabled' : '') + '>' +
+        '<span class="tx"><b>' + esc(a.n) + '</b> ' + tag + '<span>' + esc(a.d) + (a.nota ? ' <i>' + esc(a.nota) + '</i>' : '') + '</span></span><span class="pr">' + pr + '</span></label>';
+    }).join('') : '<p class="inclnote">No hay complementos con ese filtro.</p>';
+    Array.prototype.forEach.call($('eList').querySelectorAll('input[data-a]'), function (i) {
+      i.onchange = function () { if (i.checked) EA.add[i.getAttribute('data-a')] = 1; else delete EA.add[i.getAttribute('data-a')]; eLista(); eRender(); };
     });
-    return d;
-  }
-  function restore(d) {
-    Object.keys(d).forEach(function (k) {
-      if (k === 'ad' || k === 'id' || k === 'link') return;
-      var el = form.elements[k];
-      if (!el) return;
-      if (el instanceof RadioNodeList || (el.length && el[0] && el[0].type === 'radio')) {
-        $$('[name="' + k + '"]', form).forEach(function (r) { r.checked = r.value === d[k]; });
-      } else el.value = d[k];
-    });
-    if (d.id) state.id = d.id;
-    buildAddons(d.ad);
-  }
-  function saveDraft() {
-    store(K_DRAFT, snapshot());
-    store(K_EJ, { n: F('ej_nombre').value, e: F('ej_email').value, w: F('ej_wsp').value });
-  }
-  function invalidateLink() {
-    if (!state.link) return;
-    state.link = '';
-    $('[data-linkbox]').hidden = true;
-    $('[data-generate]').textContent = 'Generar link de pago';
+    $('eNsel').textContent = Object.keys(EA.add).length;
   }
 
-  /* ---------- validacion ---------- */
-  var EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-  function validate() {
-    var errs = [];
-    $$('.fc-invalid', form).forEach(function (el) { el.classList.remove('fc-invalid'); });
-    function req(name, label, test) {
-      var el = F(name), v = el.value.trim();
-      if (!v || (test && !test(v))) { errs.push(label); (el.closest('.fc-money') || el).classList.add('fc-invalid'); }
-    }
-    req('ej_nombre', 'tu nombre');
-    req('ej_email', 'tu email (válido)', function (v) { return EMAIL.test(v); });
-    req('cl_negocio', 'nombre del negocio');
-    req('cl_contacto', 'persona de contacto');
-    req('cl_email', 'email del cliente (válido)', function (v) { return EMAIL.test(v); });
-    req('precio', 'precio mensual del plan', function (v) { return num(v) > 0; });
-    $$('[data-ad]', adBox).forEach(function (r) {
-      if (!$('[data-ad-on]', r).checked) return;
-      var p = $('[data-ad-price]', r), nm = $('[data-ad-name]', r);
-      if (nm && !nm.value.trim()) { nm.classList.add('fc-invalid'); errs.push('nombre del concepto adicional'); }
-      if (!(num(p.value) > 0)) { p.closest('.fc-money').classList.add('fc-invalid'); errs.push('precio de ' + (nm ? (nm.value.trim() || 'concepto adicional') : $('[data-ad-label]', r).textContent)); }
-    });
-    var box = $('[data-err]');
-    box.hidden = !errs.length;
-    box.textContent = errs.length ? 'Falta completar: ' + errs.join(', ') + '.' : '';
-    if (errs.length) { var first = $('.fc-invalid', form); if (first) first.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
-    return !errs.length;
+  function ePerOpts() {
+    CUR = $('eCur').value;
+    var pp = precioPlan($('ePlan').value), cur = $('ePer').value || 't';
+    var opts = Object.keys(PER).filter(function (k) { return pp[k]; });
+    $('ePer').innerHTML = opts.length ? opts.map(function (k) { return '<option value="' + k + '">' + PER[k].n + '</option>'; }).join('') : '<option value="t">Sin precio en ' + CUR + '</option>';
+    $('ePer').value = pp[cur] ? cur : 't';
+    eRender();
   }
 
-  /* ---------- link de pago ---------- */
-  function payload(c) {
-    return {
-      v: 1,
-      id: state.id,
-      f: todayISO(0),
-      ve: F('vence').value,
-      ej: { n: F('ej_nombre').value.trim(), e: F('ej_email').value.trim(), w: F('ej_wsp').value.trim() },
-      cl: {
-        n: F('cl_negocio').value.trim(), c: F('cl_contacto').value.trim(), e: F('cl_email').value.trim(), t: F('cl_tel').value.trim(),
-        p: F('cl_pais').value, d: F('cl_doc').value.trim(), ti: F('cl_tipo').value, s: parseInt(F('cl_sedes').value, 10) || 1
-      },
-      cur: c.cur,
-      pl: { n: c.plan, c: c.ciclo, m: c.meses, pr: c.precio },
-      ad: c.ads,
-      ds: c.desc ? { t: c.dTipo, v: c.dVal, m: c.desc } : null,
-      tx: c.tasa,
-      no: F('notas').value.trim(),
-      tot: { sub: c.sub, desc: c.desc, imp: c.imp, total: c.total, renov: c.renov }
-    };
+  function eState() {
+    var d = Math.min(50, Math.max(0, Number($('eDesc').value) || 0));
+    return { plan: $('ePlan').value, per: $('ePer').value || 't', desc: d, dur: Number($('eDur').value), perm: 0, add: JSON.parse(JSON.stringify(EA.add)), sedes: EA.sedes, pais: $('ePais').value, cur: $('eCur').value,
+      lock: { plan: !$('pPlan').checked, per: !$('pPer').checked, add: !$('pAdd').checked } };
   }
-  function message(c) {
-    var name = F('cl_contacto').value.trim().split(' ')[0];
-    return 'Hola ' + name + ', te comparto la cotización ' + state.id + ' de Fitco para ' + F('cl_negocio').value.trim() + ':\n\n' +
-      '• Plan ' + c.plan + ' (' + (c.ciclo === 'anual' ? 'anual' : 'trimestral') + ')\n' +
-      c.ads.map(function (a) { return '• ' + a.n + '\n'; }).join('') +
-      '\nTotal: ' + money(c.total, c.cur) + '\n\n' +
-      'Puedes revisarla y pagar aquí:\n' + state.link + '\n\n' +
-      (F('vence').value ? 'Válida hasta el ' + fmtDate(F('vence').value) + '.\n' : '') +
-      'Cualquier duda, escríbeme.\n' + F('ej_nombre').value.trim() + ' · Fitco';
+
+  function eRender() {
+    var s = eState();
+    $('eSum').innerHTML = summaryHTML(s, calc(s), 'Así lo verá tu cliente');
+    $('out').style.display = 'none';
   }
-  function generate() {
-    if (!validate()) return;
-    var c = render();
-    state.link = PAY_URL + '?c=' + b64url(JSON.stringify(payload(c)));
-    var box = $('[data-linkbox]');
-    box.hidden = false;
-    $('[data-link]').value = state.link;
-    var msg = message(c);
-    var tel = F('cl_tel').value.replace(/\D/g, '');
-    $('[data-wsp]').href = 'https://wa.me/' + tel + '?text=' + encodeURIComponent(msg);
-    $('[data-mail]').href = 'mailto:' + encodeURIComponent(F('cl_email').value.trim()) +
-      '?subject=' + encodeURIComponent('Tu cotización Fitco ' + state.id) + '&body=' + encodeURIComponent(msg);
-    $('[data-open]').href = state.link;
-    $('[data-generate]').textContent = 'Actualizar link';
-    var rec = (load(K_RECENT) || []).filter(function (r) { return r.id !== state.id; });
-    rec.unshift({ id: state.id, n: F('cl_negocio').value.trim(), t: money(c.total, c.cur), l: state.link, f: todayISO(0) });
-    store(K_RECENT, rec.slice(0, 15));
-    renderRecent();
-    saveDraft();
-    copy(state.link, 'Link generado y copiado');
-    if (typeof window.gtag === 'function') window.gtag('event', 'cotizacion_generada', { plan: c.plan, moneda: c.cur, value: c.total });
+
+  function faltantes() {
+    var f = [];
+    [['eEj', 'tu nombre'], ['eWa', 'tu WhatsApp'], ['eNeg', 'negocio del cliente'], ['eCon', 'nombre del contacto']].forEach(function (x) {
+      var i = $(x[0]), v = i.value.trim(), ok = v.length > 0;
+      if (ok && x[0] === 'eWa') ok = v.replace(/\D/g, '').length >= 9;
+      i.closest('.f').classList.toggle('bad', !ok);
+      if (!ok) f.push(x[1]);
+    });
+    CUR = $('eCur').value;
+    if (!precioPlan($('ePlan').value)[$('ePer').value]) f.push('un plan con precio en ' + CUR + ' (Enterprise solo tiene precio en USD y MXN)');
+    return f;
   }
-  function copy(text, msg) {
-    function done() { toast(msg || 'Copiado'); }
-    if (navigator.clipboard && window.isSecureContext) {
-      navigator.clipboard.writeText(text).then(done, fallback);
-    } else fallback();
+
+  function eGen() {
+    var f = faltantes();
+    $('missing').style.display = f.length ? 'block' : 'none';
+    $('missing').textContent = f.length ? 'Para generar el link falta: ' + f.join(', ') + '.' : '';
+    if (f.length) { var bad = document.querySelector('.f.bad input'); if (bad) bad.focus(); return; }
+    var s = eState();
+    var q = { plan: s.plan, per: s.per, desc: s.desc, dur: s.dur, perm: s.perm, add: s.add, sedes: s.sedes, pais: s.pais, cur: s.cur, lock: s.lock,
+      ej: $('eEj').value.trim(), wa: $('eWa').value.trim(), neg: $('eNeg').value.trim(), con: $('eCon').value.trim(), vig: $('eVig').value, msg: $('eMsg').value.trim(), v: 1 };
+    try { localStorage.setItem(K_EJ, JSON.stringify({ n: q.ej, w: q.wa })); } catch (e) { /* sin almacenamiento */ }
+    var link = PAY_URL + '?c=' + enc(q);
+    $('link').value = link;
+    $('openLink').href = link;
+    $('out').style.display = 'block';
+    copiar(link, 'Link generado y copiado');
+    if (typeof window.gtag === 'function') window.gtag('event', 'propuesta_generada', { plan: s.plan, moneda: s.cur });
+  }
+
+  function eMsgWa() {
+    var s = eState(), c = calc(s), con = $('eCon').value.trim(), ej = $('eEj').value.trim();
+    return 'Hola' + (con ? ' ' + con : '') + ' 👋 Te comparto tu propuesta de Fitco: ' + c.pl.n + ' ' + PER[s.per].n.toLowerCase() + (c.desc ? ' con ' + s.desc + '% de descuento' : '') + '.\n\n' +
+      'Aquí puedes revisarla, aceptar las condiciones y pagar con tarjeta en pocos minutos:\n' + $('link').value + '\n\nCualquier duda, me escribes por aquí.' + (ej ? '\n' + ej : '');
+  }
+
+  function copiar(t, msg) {
     function fallback() {
       var ta = document.createElement('textarea');
-      ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+      ta.value = t; ta.style.position = 'fixed'; ta.style.opacity = '0';
       document.body.appendChild(ta); ta.select();
-      try { document.execCommand('copy'); done(); } catch (e) { toast('No se pudo copiar, copia el link manualmente'); }
+      try { document.execCommand('copy'); toast(msg); } catch (e) { toast('Copia el link manualmente'); }
       ta.remove();
     }
+    if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(t).then(function () { toast(msg); }, fallback);
+    else fallback();
   }
 
-  function renderRecent() {
-    var rec = load(K_RECENT) || [];
-    var box = $('[data-recent-box]');
-    box.hidden = !rec.length;
-    $('[data-recent]').innerHTML = rec.map(function (r, i) {
-      return '<li><div><strong>' + esc(r.n) + '</strong><small>' + esc(r.id) + ' · ' + esc(r.t) + ' · ' + fmtDate(r.f) + '</small></div><button type="button" data-recent-copy="' + i + '">Copiar link</button></li>';
-    }).join('');
-  }
-
-  function reset() {
-    if (!window.confirm('¿Empezar una nueva cotización? Se borrarán los datos del cliente actual.')) return;
-    var ej = { n: F('ej_nombre').value, e: F('ej_email').value, w: F('ej_wsp').value };
-    form.reset();
-    F('ej_nombre').value = ej.n; F('ej_email').value = ej.e; F('ej_wsp').value = ej.w;
-    state = { id: newId(), link: '' };
-    F('vence').value = todayISO(7);
-    F('moneda').value = 'PEN';
-    buildAddons();
-    refreshRefs();
-    applyListPrice();
-    invalidateLink();
-    $('[data-linkbox]').hidden = true;
-    $('[data-err]').hidden = true;
-    $$('.fc-invalid', form).forEach(function (el) { el.classList.remove('fc-invalid'); });
-    render();
-    saveDraft();
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  }
-
-  /* ---------- eventos ---------- */
-  form.addEventListener('input', function (e) {
-    var t = e.target;
-    if (t.matches('[data-ad-on]')) t.closest('[data-ad]').classList.toggle('on', t.checked);
-    if (t.matches('[data-ad-price]') && num(t.value) > 0) {
-      var cb = $('[data-ad-on]', t.closest('[data-ad]'));
-      if (!cb.checked) { cb.checked = true; t.closest('[data-ad]').classList.add('on'); }
-    }
-    if (t.classList.contains('fc-invalid')) t.classList.remove('fc-invalid');
-    var m = t.closest('.fc-money'); if (m) m.classList.remove('fc-invalid');
-    invalidateLink();
-    render();
-    saveDraft();
-  });
-  form.addEventListener('change', function (e) {
-    var n = e.target.name;
-    if (n === 'cl_pais') {
-      var o = e.target.selectedOptions[0];
-      F('moneda').value = o.getAttribute('data-cur');
-      n = 'moneda';
-    }
-    if (n === 'plan' || n === 'ciclo' || n === 'moneda') { refreshRefs(); applyListPrice(); }
-    invalidateLink();
-    render();
-    saveDraft();
-  });
-  form.addEventListener('submit', function (e) { e.preventDefault(); });
-  root.addEventListener('click', function (e) {
-    var b = e.target.closest('button, a');
-    if (!b) return;
-    if (b.hasAttribute('data-add-extra')) { var r = addonRow({ n: '', p: '', t: 'u', on: true }, true); $('[data-ad-name]', r).focus(); invalidateLink(); render(); saveDraft(); }
-    else if (b.hasAttribute('data-ad-del')) { b.closest('[data-ad]').remove(); invalidateLink(); render(); saveDraft(); }
-    else if (b.hasAttribute('data-generate')) generate();
-    else if (b.hasAttribute('data-copy')) copy(state.link, 'Link copiado');
-    else if (b.hasAttribute('data-print')) window.print();
-    else if (b.hasAttribute('data-reset')) reset();
-    else if (b.hasAttribute('data-recent-copy')) {
-      var rec = load(K_RECENT) || [], it = rec[Number(b.getAttribute('data-recent-copy'))];
-      if (it) copy(it.l, 'Link de ' + it.n + ' copiado');
-    }
-  });
-
-  /* ---------- inicio ---------- */
-  var draft = load(K_DRAFT), ej = load(K_EJ);
-  if (draft) {
-    restore(draft);
-  } else {
-    buildAddons();
-    F('vence').value = todayISO(7);
-  }
-  if (ej) {
-    if (!F('ej_nombre').value) F('ej_nombre').value = ej.n || '';
-    if (!F('ej_email').value) F('ej_email').value = ej.e || '';
-    if (!F('ej_wsp').value) F('ej_wsp').value = ej.w || '';
-  }
-  refreshRefs();
-  if (!draft || !F('precio').value) applyListPrice();
-  render();
-  renderRecent();
+  init();
 })();

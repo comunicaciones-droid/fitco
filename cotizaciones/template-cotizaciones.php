@@ -1,6 +1,6 @@
 <?php
 /**
- * Template Name: Cotizador Ejecutivos Fitco
+ * Template Name: Armar propuesta (ejecutivos) Fitco
  *
  * Herramienta interna para que los ejecutivos de ventas armen una cotizacion y
  * generen el link de pago para el cliente. Pagina oculta: no va en menus, no se
@@ -24,7 +24,7 @@ add_action(
 			}
 		}
 		$dir = get_stylesheet_directory_uri() . '/cotizaciones/';
-		$ver = '1.0.0';
+		$ver = '2.0.0';
 		wp_enqueue_style( 'fitco-cotizaciones', $dir . 'cot.css', array(), $ver );
 		wp_enqueue_script( 'fitco-cotizaciones', $dir . 'cot.js', array(), $ver, array( 'in_footer' => true, 'strategy' => 'defer' ) );
 	},
@@ -61,7 +61,8 @@ $fcot_dir = get_stylesheet_directory_uri() . '/cotizaciones/';
 <head>
 <meta charset="<?php bloginfo( 'charset' ); ?>">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<link rel="preload" href="<?php echo esc_url( get_stylesheet_directory_uri() . '/precios/fonts/sora-latin.woff2' ); ?>" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="https://www.fitcolatam.com/wp-content/uploads/2026/12/fitco-home-Inter-Variable.ttf" as="font" type="font/ttf" crossorigin>
+<title>Fitco · Armar propuesta</title>
 <?php wp_head(); ?>
 </head>
 <body <?php body_class(); ?>>
