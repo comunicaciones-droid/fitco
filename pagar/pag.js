@@ -428,10 +428,21 @@
     each('#checks input', function (i) { i.onchange = checkPay; });
   }
 
+  var DET_ABIERTO = false; // el detalle del resumen se mantiene abierto o cerrado al volver a pintar
+  var IC = {
+    lock: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4.5" y="10.5" width="15" height="10" rx="2.5"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/></svg>',
+    mail: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M3.5 7l8.5 6 8.5-6"/></svg>',
+    swap: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4v16M3.5 7.5 7 4l3.5 3.5M17 20V4M13.5 16.5 17 20l3.5-3.5"/></svg>'
+  };
+  // Resumen compacto: plan y total a la vista; el desglose y las fechas en un desplegable.
   function renderSum() {
-    var c = calc(S);
-    $('sum').innerHTML = summaryHTML(S, c, 'Tu compra') +
-      '<div class="trust"><div>🔒 Pago protegido por la pasarela de pago</div><div>🧾 Tu comprobante llega a tu correo</div><div>↕️ Cambias de plan cuando quieras</div></div>';
+    var c = calc(S), h = summaryHTML(S, c, 'Tu compra');
+    var iTot = h.indexOf('<div class="tot">'), iNext = h.indexOf('<div class="next">');
+    var lineas = h.slice(h.indexOf('</h3>') + 5, iTot), tot = h.slice(iTot, iNext), next = h.slice(iNext);
+    $('sum').innerHTML = '<div class="sum-h"><h3>Tu compra</h3><span>' + esc(c.pl.n) + ' · ' + PER[S.per].n + '</span></div>' + tot +
+      '<details class="sum-det"' + (DET_ABIERTO ? ' open' : '') + '><summary>Ver detalle y fechas de cobro</summary>' + lineas + next + '</details>' +
+      '<div class="trust"><span>' + IC.lock + 'Pago seguro</span><span>' + IC.mail + 'Comprobante al correo</span><span>' + IC.swap + 'Cambias de plan cuando quieras</span></div>';
+    $('sum').querySelector('.sum-det').ontoggle = function () { DET_ABIERTO = this.open; };
     $('payBtn').textContent = 'Pagar ' + usd(c.hoy);
   }
 
